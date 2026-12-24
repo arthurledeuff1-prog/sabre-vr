@@ -236,7 +236,8 @@ let session=null,swordCtrl=null;const ctrls=[0,1].map(i=>{const c=R.xr.getContro
 c.addEventListener('connected',e=>{c.userData.src=e.data;});c.addEventListener('disconnected',()=>{c.userData.src=null;});
 c.addEventListener('selectstart',()=>onTrigger());c.addEventListener('squeezestart',()=>{c.userData.sq=performance.now();});c.addEventListener('squeezeend',()=>{c.userData.sq=null;});return c;});
 function pickSword(){const want=G.side>0?'right':'left';return ctrls.find(c=>c.userData.src&&c.userData.src.handedness===want)||ctrls.find(c=>c.userData.src)||null;}
-function hap(i,ms){try{const g=swordCtrl&&swordCtrl.userData.src&&swordCtrl.userData.src.gamepad;const h=g&&g.hapticActuators&&g.hapticActuators[0];if(h&&h.pulse)h.pulse(i,ms);}catch(e){}}
+function pickSrc(){if(!session)return null;const L=Array.from(session.inputSources||[]).filter(s=>s.gripSpace||s.targetRaySpace);const want=G.side>0?'right':'left';return L.find(s=>s.handedness===want)||L[0]||null;}
+function hap(i,ms){try{const g=G.swSrc&&G.swSrc.gamepad;const h=g&&g.hapticActuators&&g.hapticActuators[0];if(h&&h.pulse)h.pulse(i,ms);}catch(e){}}
 let NOW=0;function onTrigger(){audioInit();if(G.mode==='idle'||(G.mode==='result'&&NOW-G.resAt>1.2))startReady(NOW);}
 let wantRecenter=false;
 function recenter(headW,qW){const f=V(0,0,-1).applyQuaternion(qW);f.y=0;if(f.lengthSq()<1e-4)return;f.normalize();const a=Math.atan2(-f.x,-f.z);
@@ -258,12 +259,14 @@ const aim=head.clone().add(V(SIM.mx*0.7,-0.15+SIM.my*0.6,-1.6));return{head,yaw:
 const qPitch=new THREE.Quaternion(),tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion(),tmpS=new THREE.Vector3(),tmpP=new THREE.Vector3();let lastT=null;
 function getPlayer(t,dt,frame){let headW,qW,handW,dirW;
 if(R.xr.isPresenting&&frame){const ref=R.xr.getReferenceSpace();const pose=frame.getViewerPose(ref);if(!pose)return null;const p=pose.transform.position,o=pose.transform.orientation;
-headW=V(p.x,p.y,p.z);qW=new THREE.Quaternion(o.x,o.y,o.z,o.w);swordCtrl=pickSword();
+headW=V(p.x,p.y,p.z);qW=new THREE.Quaternion(o.x,o.y,o.z,o.w);swordCtrl=pickSword();const src=pickSrc();
 if(wantRecenter||(G.autoRecenter&&t>G.autoRecenter)){recenter(headW,qW);wantRecenter=false;G.autoRecenter=null;}
 ctrls.forEach(c=>{if(c.userData.sq&&performance.now()-c.userData.sq>800){c.userData.sq=null;recenter(headW,qW);}});
-if(swordCtrl){const g=swordCtrl.userData.src&&swordCtrl.userData.src.gamepad;if(g&&g.axes){const ay=g.axes[3]||g.axes[1]||0;if(Math.abs(ay)>0.3)G.pitch=cl(G.pitch-ay*dt*0.9,-0.9,0.9);}
-swordCtrl.updateMatrixWorld(true);swordCtrl.matrixWorld.decompose(tmpP,tmpQ,tmpS);handW=tmpP.clone();qPitch.setFromAxisAngle(V(1,0,0),G.pitch);dirW=V(0,0,-1).applyQuaternion(tmpQ.clone().multiply(qPitch));}
-else{handW=headW.clone().add(V(0.2,-0.35,-0.3).applyQuaternion(qW));dirW=V(0,0.4,-1).normalize().applyQuaternion(qW);}
+let gp=null;if(src&&(src.gripSpace||src.targetRaySpace))gp=frame.getPose(src.gripSpace||src.targetRaySpace,ref);
+if(gp){G.swSrc=src;const g=src.gamepad;if(g&&g.axes){const ay=g.axes[3]||g.axes[1]||0;if(Math.abs(ay)>0.3)G.pitch=cl(G.pitch-ay*dt*0.9,-0.9,0.9);}
+const pp=gp.transform.position,oo=gp.transform.orientation;const gq=new THREE.Quaternion(oo.x,oo.y,oo.z,oo.w);qPitch.setFromAxisAngle(V(1,0,0),G.pitch);
+dirW=V(0,0,-1).applyQuaternion(gq.clone().multiply(qPitch)).normalize();handW=V(pp.x,pp.y,pp.z).addScaledVector(dirW,0.05);}
+if(!gp){handW=headW.clone().add(V(0.2,-0.35,-0.3).applyQuaternion(qW));dirW=V(0,0.4,-1).normalize().applyQuaternion(qW);}
 WORLD.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(WORLD.matrixWorld).invert();const qInv=WORLD.quaternion.clone().invert();
 const head=headW.clone().applyMatrix4(inv),hand=handW.clone().applyMatrix4(inv),dir=dirW.clone().applyQuaternion(qInv).normalize();const qL=qInv.clone().multiply(qW);const f=V(0,0,-1).applyQuaternion(qL);
 return mkPl(head,Math.atan2(-f.x,-f.z),hand,dir);}
