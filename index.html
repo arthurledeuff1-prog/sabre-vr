@@ -96,16 +96,19 @@ function maskify(head,fz,lame){const v=new THREE.Mesh(new THREE.SphereGeometry(0
 function buildOpp(par){const F={pel:mkBall(par,0.13,WH),torso:mkLimb(par,0.17,0.14,1,LAME),head:mkBall(par,0.125,DARK),thR:mkLimb(par,0.085,0.065,0.45,WH),thL:mkLimb(par,0.085,0.065,0.45,WH),shR:mkLimb(par,0.06,0.045,0.45,WH),shL:mkLimb(par,0.06,0.045,0.45,WH),knR:mkBall(par,0.065,WH),knL:mkBall(par,0.065,WH),
 uaR:mkLimb(par,0.05,0.042,0.3,LAME),faR:mkLimb(par,0.042,0.035,0.28,LAME),uaL:mkLimb(par,0.05,0.042,0.3,LAME),faL:mkLimb(par,0.042,0.035,0.28,LAME),elR:mkBall(par,0.045,LAME),elL:mkBall(par,0.045,LAME),hR:mkBall(par,0.045,GLOVE),hL:mkBall(par,0.04,LAME),soR:mkBall(par,0.06,SHOE),soL:mkBall(par,0.06,SHOE),
 guard:new THREE.Mesh(guardGeo,STEEL),blade:mkLimb(par,0.007,0.004,0.88,STEEL)};F.head.scale.set(1,1.15,1.08);maskify(F.head,1,LAME);F.soR.scale.set(1,0.6,2.2);F.soL.scale.set(2.2,0.6,1);F.pel.scale.set(1.15,0.8,1);par.add(F.guard);return F;}
+const OPS={h:load('oppH',180),left:load('oppL',false)};function OS(){return OPS.h/180;}function OX(){return OPS.left?-1:1;}
 function pelvisOf(fz,bz,t){const s=Math.abs(fz-bz),k=cl((s-0.6)/1.0,0,1);const lv=(typeof G!=='undefined'&&G.lvl)||3;const amp=[0.006,0.008,0.01,0.014,0.018][lv-1],fr=[3.5,4.2,5,6,7][lv-1],low=[0,0,0.01,0.025,0.04][lv-1];return{z:bz+(fz-bz)*(0.42+0.12*k),y:0.9-low-0.34*k+amp*Math.sin(t*fr)*(1-k)};}
 function oppSkel(bF,bB,lf,lb,t){const p=pelvisOf(bF,bB,t);const Pv=V(0,p.y,p.z);const N=Pv.clone().add(V(0,0.52,0)),H=N.clone().add(V(0,0.19,0.02));
-return{Pv,N,H,shR:N.clone().add(V(-0.06,-0.03,0.15)),shL:N.clone().add(V(0.08,-0.03,-0.15)),hipR:Pv.clone().add(V(-0.05,0,0.09)),hipL:Pv.clone().add(V(0.07,0,-0.08)),fR:V(-0.08,0.11+lf,bF),fL:V(0.13,0.11+lb,bB)};}
-function poseOpp(F,sk,hand,tip){const kR=ik(sk.hipR,sk.fR,0.45,0.45,V(-0.2,0,1)),kL=ik(sk.hipL,sk.fL,0.45,0.45,V(0.7,0,0.7));
+const sk0={Pv,N,H,shR:N.clone().add(V(-0.06,-0.03,0.15)),shL:N.clone().add(V(0.08,-0.03,-0.15)),hipR:Pv.clone().add(V(-0.05,0,0.09)),hipL:Pv.clone().add(V(0.07,0,-0.08))};
+ const S=OS(),X=OX(),P0=V(Pv.x*X,Pv.y*S,Pv.z);const T=q=>{const r=q.clone().sub(Pv);r.x*=X;return P0.clone().addScaledVector(r,S);};
+ return{Pv:P0,N:T(sk0.N),H:T(sk0.H),shR:T(sk0.shR),shL:T(sk0.shL),hipR:T(sk0.hipR),hipL:T(sk0.hipL),fR:V(-0.08*X,0.11+lf,bF),fL:V(0.13*X,0.11+lb,bB)};}
+function poseOpp(F,sk,hand,tip){const S=OS(),X=OX();const kR=ik(sk.hipR,sk.fR,0.45*S,0.45*S,V(-0.2*X,0,1)),kL=ik(sk.hipL,sk.fL,0.45*S,0.45*S,V(0.7*X,0,0.7));F.head.scale.set(S,1.15*S,1.08*S);
 F.pel.position.copy(sk.Pv);place(F.thR,sk.hipR,kR);place(F.shR,kR,sk.fR);place(F.thL,sk.hipL,kL);place(F.shL,kL,sk.fL);F.knR.position.copy(kR);F.knL.position.copy(kL);
 F.soR.position.copy(sk.fR).add(V(0,-0.04,0.04));F.soL.position.copy(sk.fL).add(V(0.03,-0.04,0));
 place(F.torso,sk.Pv.clone().add(V(0,0.05,0)),sk.N,-0.55);F.torso.m.scale.z=0.68;F.head.position.copy(sk.H);
-const eR=ik(sk.shR,hand,0.3,0.28,V(-0.45,-1,0));place(F.uaR,sk.shR,eR);place(F.faR,eR,hand);F.elR.position.copy(eR);F.hR.position.copy(hand);
+const eR=ik(sk.shR,hand,0.3*S,0.28*S,V(-0.45*X,-1,0));place(F.uaR,sk.shR,eR);place(F.faR,eR,hand);F.elR.position.copy(eR);F.hR.position.copy(hand);
 const dir=tip.clone().sub(hand).normalize();setGuard(F.guard,hand,dir);place(F.blade,hand.clone().addScaledVector(dir,GUARD),tip);
-const hl=sk.Pv.clone().add(V(0.17,0.07,-0.2)),eL=ik(sk.shL,hl,0.3,0.28,V(0.6,-0.4,-0.6));place(F.uaL,sk.shL,eL);place(F.faL,eL,hl);F.elL.position.copy(eL);F.hL.position.copy(hl);return{eR,eL,hl};}
+const hl=sk.Pv.clone().add(V(0.17*X*S,0.07*S,-0.2*S)),eL=ik(sk.shL,hl,0.3*S,0.28*S,V(0.6*X,-0.4,-0.6));place(F.uaL,sk.shL,eL);place(F.faL,eL,hl);F.elL.position.copy(eL);F.hL.position.copy(hl);return{eR,eL,hl};}
 function buildMe(par,m){m=m||LAMEA;return{head:mkBall(par,0.125,m===GHOST?GHOST:DARK),torso:mkLimb(par,0.17,0.14,1,m),pel:mkBall(par,0.13,m===GHOST?GHOST:WH),thR:mkLimb(par,0.085,0.065,0.45,m===GHOST?GHOST:WH),thL:mkLimb(par,0.085,0.065,0.45,m===GHOST?GHOST:WH),shR:mkLimb(par,0.06,0.045,0.45,m===GHOST?GHOST:WH),shL:mkLimb(par,0.06,0.045,0.45,m===GHOST?GHOST:WH),
 ua:mkLimb(par,0.05,0.042,0.3,m),fa:mkLimb(par,0.042,0.035,0.28,m),h:mkBall(par,0.045,m===GHOST?GHOST:GLOVE),soR:mkBall(par,0.06,m===GHOST?GHOST:SHOE),soL:mkBall(par,0.06,m===GHOST?GHOST:SHOE),guard:(()=>{const g=new THREE.Mesh(guardGeo,m===GHOST?GHOST:STEEL);par.add(g);return g;})(),blade:mkLimb(par,0.007,0.004,0.88,m===GHOST?GHOST:STEEL)};}
 function poseMe(M,head,hand,tip,side,standY,ff,fb){const lg=cl((standY-head.y)/0.24,0,1);const Pv=V(head.x*0.5,Math.max(0.5,head.y-0.78),head.z+0.05);const N=V(head.x*0.7,head.y-0.22,head.z+0.02);
@@ -223,14 +226,14 @@ function stepB(t,L,D){const lp=LP();const f=oppFeetNow(t);if(L<0&&f.bB+L<-6.8)re
 
 // ================= adversaire : bras =================
 const PARRY_B={quinte:{h:V(-0.08,0.42,0.22),d:V(1,0.1,0.15)},tierce:{h:V(-0.13,0.02,0.32),d:V(-0.15,1,0.25)},quarte:{h:V(0.16,0.02,0.3),d:V(0.15,1,0.25)}};
-function oppArm(sk,tgt){const shR=sk.shR;let hand=shR.clone().add(V(-0.02,-0.24-0.07*opp.low,0.28-0.08*opp.low)),dir=V(0.05,0.65,0.6).normalize();
-const u=tgt.clone().sub(shR).normalize(),hE=shR.clone().addScaledVector(u,0.56);hand.lerp(hE,opp.e);dir.lerp(tgt.clone().sub(hE).normalize(),opp.e).normalize();
-if(opp.a>0.01){hand.lerp(shR.clone().add(V(-0.16,0.3,-0.02)),opp.a);dir.lerp(V(-0.35,0.75,-0.5).normalize(),opp.a).normalize();}
-if(opp.pp>0.01){const pz=PARRY_B[opp.pl];hand.lerp(shR.clone().add(pz.h),opp.pp);dir.lerp(pz.d.clone().normalize(),opp.pp).normalize();}
+function oppArm(sk,tgt){const shR=sk.shR,S=OS(),X=OX();const mx=v=>V(v.x*X,v.y,v.z);let hand=shR.clone().add(V(-0.02*X,-0.24-0.07*opp.low,0.28-0.08*opp.low).multiplyScalar(S)),dir=V(0.05*X,0.65,0.6).normalize();
+const u=tgt.clone().sub(shR).normalize(),hE=shR.clone().addScaledVector(u,0.56*S);hand.lerp(hE,opp.e);dir.lerp(tgt.clone().sub(hE).normalize(),opp.e).normalize();
+if(opp.a>0.01){hand.lerp(shR.clone().add(V(-0.16*X,0.3,-0.02).multiplyScalar(S)),opp.a);dir.lerp(V(-0.35*X,0.75,-0.5).normalize(),opp.a).normalize();}
+if(opp.pp>0.01){const pz=PARRY_B[opp.pl];hand.lerp(shR.clone().add(mx(pz.h).multiplyScalar(S)),opp.pp);dir.lerp(mx(pz.d).normalize(),opp.pp).normalize();}
 bladeFx(hand,dir,shR);
 
-if(opp.dr>0.01){hand.add(V(0.02,-0.15,0.03).multiplyScalar(opp.dr));dir.lerp(V(0.25,-0.35,1).normalize(),opp.dr*0.7).normalize();}
-if(opp.df>0.01){hand.add(V(-0.28,0.14,-0.05).multiplyScalar(opp.df));dir.lerp(V(-1,0.35,0.25).normalize(),opp.df).normalize();}
+if(opp.dr>0.01){hand.add(V(0.02*X,-0.15,0.03).multiplyScalar(opp.dr*S));dir.lerp(V(0.25*X,-0.35,1).normalize(),opp.dr*0.7).normalize();}
+if(opp.df>0.01){hand.add(V(-0.28*X,0.14,-0.05).multiplyScalar(opp.df*S));dir.lerp(V(-X,0.35,0.25).normalize(),opp.df).normalize();}
 let tip=hand.clone().addScaledVector(dir,REACH),reached=false;const toT=tgt.clone().sub(hand);
 if(opp.e>0.7&&opp.df<0.2&&opp.pp<0.3&&opp.a<0.3&&opp.mouA<0.3&&toT.length()<REACH&&dir.angleTo(toT)<0.5){tip=tgt.clone();reached=true;}return{hand,dir,tip,reached};}
 
@@ -245,10 +248,10 @@ function bAttack(t,aim,why){if(P&&P.bIntentT==null&&!['riposte','remise','arret'
 const RHY={regulier:{d:[1,1,1,1,1,1],l:[1,1,1,1,1,1],lunge:1},accel:{d:[1.35,1.0,0.75,0.75,0.7,0.7],l:[0.7,0.9,1.1,1.1,1,1],lunge:0.85},lentVite:{d:[1.5,0.7,0.7,0.7,0.7,0.7],l:[0.6,1.1,1,1,1,1],lunge:0.8},viteLent:{d:[0.75,1.45,0.8,0.8,0.8,0.8],l:[1.1,0.6,1,1,1,1],lunge:0.8},courtLong:{d:[0.8,1.1,0.9,0.9,0.9,0.9],l:[0.5,1.25,1,1,1,1],lunge:0.85},arret:{d:[1,1,1,1,1,1],l:[0.9,0.9,1,1,1,1],lunge:0.85,stopAt:1}};
 const COACH=()=>!!(G.lesson&&G.lesson.mode==='guide');
 function pickRhythm(){if(G.forceRhy)return G.forceRhy;if(COACH())return G.lesson.stage>=2?pick(['regulier','lentVite','accel']):'regulier';const lv=G.lvl;const w={regulier:lv<=1?3:lv<=2?1.5:0.6,accel:1,lentVite:lv>=2?1:0.3,viteLent:lv>=3?1:0.1,courtLong:lv>=2?1:0.3,arret:lv>=3?(opp.plan==='temps'?1.2:0.4):0};return wpick(w);}
-function bLunge(t){bAtkNow(t);if(P)P.bAimAtFinal=opp.plan==='feinte'?opp.feinteTo:opp.aim;opp.ev.push([t,'l',1.0,0.22*LP().spd*((RHY[opp.rhy]||RHY.regulier).lunge),G.lvl>=4?1:0]);opp.ph='lunge';opp.lunged=true;opp.until=t+0.3*LP().spd;opp.eT=1;opp.k=16;E('final','B');evTxt(t,'B part en fente');}
+function bLunge(t){bAtkNow(t);if(P)P.bAimAtFinal=opp.plan==='feinte'?opp.feinteTo:opp.aim;opp.ev.push([t,'l',1.0*(0.6+0.4*OS()),0.22*LP().spd*((RHY[opp.rhy]||RHY.regulier).lunge),G.lvl>=4?1:0]);opp.ph='lunge';opp.lunged=true;opp.until=t+0.3*LP().spd;opp.eT=1;opp.k=16;E('final','B');evTxt(t,'B part en fente');}
 function bEnd(t,txt){opp.intent=false;if(opp.atk){opp.atk=false;E('end','B');}if(txt)evTxt(t,txt);}
-function bRecover(t,dur){if(opp.lunged){opp.ev.push([t,'r',1.0,0.35]);opp.lunged=false;}opp.eT=0.15;opp.k=6;opp.ph='recover';opp.until=t+(dur||0.45);}
-function predictLine(sk,p){const pt=p.tip.clone().addScaledVector(p.dir,0.25);if(pt.y>sk.N.y+0.1)return'quinte';if(pt.x<sk.Pv.x-0.04)return'tierce';return'quarte';}
+function bRecover(t,dur){if(opp.lunged){opp.ev.push([t,'r',1.0*(0.6+0.4*OS()),0.35]);opp.lunged=false;}opp.eT=0.15;opp.k=6;opp.ph='recover';opp.until=t+(dur||0.45);}
+function predictLine(sk,p){const pt=p.tip.clone().addScaledVector(p.dir,0.25);if(pt.y>sk.N.y+0.1)return'quinte';if((pt.x-sk.Pv.x)*OX()<-0.04)return'tierce';return'quarte';}
 function bStartParry(t,sk,p,acc){const lp=LP();let line=predictLine(sk,p);if(RNG()>(acc==null?lp.parryAcc:acc))line=pick(['quinte','tierce','quarte'].filter(x=>x!==line));opp.pl=line;opp.ppT=1;opp.eT=0.15;opp.k=10;opp.ph='parry';opp.until=t+1.1;}
 function chooseResponse(){const pl_=opp.plan,lp=LP();const w={parry:1,retreat:1,counter:0.4};
 if(pl_==='attente'){w.parry=3;w.retreat=1;}if(pl_==='piege'){w.parry=2.5;w.counter=1;w.retreat=0.5;}if(pl_==='rompre'){w.retreat=4;w.parry=0.6;}if(pl_==='prep'||pl_==='arme'){w.counter=1;w.retreat=1.2;w.parry=lp.parryAcc*1.2;}
@@ -750,7 +753,7 @@ function demoText(plan){const L=G.lesson&&G.lesson.id;if(L==='parades')return'Tu
 return{franche:'Il part bras devant : tu romps tout de suite, sa fente tombe dans le vide, puis tu attaques son attaque ratée. Aux niveaux élevés, il ne finit plus de trop loin : il te pousse bras plié. Attaque alors sa marche avant d\'arriver au fond de piste.',temps:'Il marche sur toi bras devant : tu romps assez loin pour qu\'il finisse court, puis tu attaques.',feinte:'Il menace la tête puis change de ligne : tu romps sans parer la feinte, puis tu attaques.',prep:'Il avance bras plié : tu pars aussitôt, bras devant, et tu le touches pendant sa préparation.',arme:'Il arme le bras au-dessus de l\'épaule : tu pars pendant l\'armé.',ligne:'Sa pointe est en ligne : tu bats son fer, puis tu attaques immédiatement.',piege:'Il s\'arrête bras plié pour te faire partir : tu ne pars pas, tu attends son attaque, tu romps et tu attaques ensuite.',attente:'Il attend ta finale pour parer : tu ne te jettes pas dessus.'}[plan]||'';}
 
 // ================= entraînement au mannequin =================
-const DUM=new THREE.Group();DUM.visible=false;WORLD.add(DUM);
+let D=null;const DUM=new THREE.Group();DUM.visible=false;WORLD.add(DUM);
 const DUMT=cvTex(256,256,(c,w,h)=>{c.fillStyle='#d9cdb2';c.fillRect(0,0,w,h);c.strokeStyle='rgba(120,100,70,0.5)';c.lineWidth=2;for(let y=0;y<h;y+=32){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}c.setLineDash([6,6]);for(let x=0;x<w;x+=64){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();}},1,1);
 const DM={};{const m=(g,mt)=>{const me=new THREE.Mesh(g,mt);DUM.add(me);return me;};const cloth=new THREE.MeshLambertMaterial({map:DUMT});
  DM.base=m(new THREE.CylinderGeometry(0.34,0.38,0.07,20),mat(0x2a2c30));DM.base.position.y=0.035;
@@ -772,9 +775,11 @@ function torsoDraw(){if(!D)return;const c=TORSO.ctx,W=TORSO.cv.width,H=TORSO.cv.
  let y=20;const ls=main.slice();if(fb)ls.push({t:fb.v,s:50,b:1,c:fb.ok?'#9be06b':'#ffb36b',center:1});if(adv)ls.push({t:adv,s:36,c:'#e8e2cf',center:1});
  const fit=ls.map(L=>Object.assign({},L,{s:L===ls[0]&&main.length?Math.min(L.s||40,96):Math.max(34,Math.min(L.s||40,50))}));textBlock(c,fit,26,y,W-52);TORSO.tex.needsUpdate=true;}
 function dMain(lines){if(D)D.main=lines.map(L=>Object.assign({},L,{center:1}));}
-const DSH=V(-0.17,1.52,0.05),DH0=V(-0.24,1.2,0.38),DD0=V(0.05,0.75,0.65).normalize();
-function dummyArm(k,tgtW){let hand=DH0.clone(),dir=DD0.clone();if(k>0&&tgtW){const tl=tgtW.clone().sub(DUM.position);const Ha=DSH.clone().addScaledVector(tl.clone().sub(DSH).normalize(),0.56);hand.lerp(Ha,k);dir.lerp(tl.clone().sub(Ha).normalize(),k).normalize();}
- const e=ik(DSH,hand,0.3,0.28,V(-0.4,-1,0));place(DM.ua,DSH,e);place(DM.fa,e,hand);DM.hand.position.copy(hand);setGuard(DM.guard,hand,dir);place(DM.blade,hand.clone().addScaledVector(dir,GUARD),hand.clone().addScaledVector(dir,REACH));DM.bA=hand.clone().addScaledVector(dir,GUARD+0.1);DM.bB=hand.clone().addScaledVector(dir,REACH);}
+const DSH=V(-0.17,1.52,0.05),DH0=V(-0.22,1.17,0.3),DD0=V(0.05,0.88,0.47).normalize();
+function DSC(){return V(OX()*OS(),OS(),OS());}function toDL(w){const sc=DSC();const r=w.clone().sub(DUM.position);return V(r.x/sc.x,r.y/sc.y,r.z/sc.z);}function fromDL(l){return DUM.position.clone().add(l.clone().multiply(DSC()));}
+function dummyArm(k,tgtW){if(D&&D.bz!=null){let off=0;if(k>0&&tgtW&&D.id!=='fer'){const shW=V(0,0,D.bz).add(DSH.clone().multiply(DSC()));const need=tgtW.distanceTo(shW)-1.38*OS();off=Math.max(0,Math.min(1.0,need));}DUM.position.z=D.bz+off*sm(Math.min(1,k*1.25));}
+ let hand=DH0.clone(),dir=DD0.clone();if(k>0&&tgtW){const tl=toDL(tgtW);const Ha=DSH.clone().addScaledVector(tl.clone().sub(DSH).normalize(),0.56);hand.lerp(Ha,k);dir.lerp(tl.clone().sub(Ha).normalize(),k).normalize();}
+ const e=ik(DSH,hand,0.3,0.28,V(-0.4,-1,0));place(DM.ua,DSH,e);place(DM.fa,e,hand);DM.hand.position.copy(hand);setGuard(DM.guard,hand,dir);place(DM.blade,hand.clone().addScaledVector(dir,GUARD),hand.clone().addScaledVector(dir,REACH));DM.bA=hand.clone().addScaledVector(dir,GUARD+0.1);DM.bB=hand.clone().addScaledVector(dir,REACH);if(!(k>0)){TGT_POS.poignet.copy(hand).addScaledVector(dir,-0.05).add(V(0,-0.02,0));TGT_POS.bras.copy(e.clone().lerp(hand,0.4));}}
 dummyArm(0);
 const DRILLS={
 consignes:{name:'Consignes au mannequin',sub:'Le maître annonce : touche la cible ou pare son attaque, puis riposte',fente:true},
@@ -792,7 +797,7 @@ function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)
 function dailyCh(){const k=dayKey();let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return DAILY[h%DAILY.length];}
 function dailyText(){const ch=dailyCh();const done=((G.stats.daily||{})[dayKey()]);return DRILLS[ch.id].name+' niv. '+ch.lvl+' · objectif '+ch.goal+(done?' · réussi':'');}
 const FER_DER=[0,0.25,0.4,0.55,0.7];
-function bladeW(){return{a:DUM.position.clone().add(DM.bA),b:DUM.position.clone().add(DM.bB)};}
+function bladeW(){return{a:fromDL(DM.bA),b:fromDL(DM.bB)};}
 function drillTick2(t,dt,p,hit){const c=D.clk,L=D.lvl;
  if(D.id==='serie'){if(D.lives<=0||D.ok>=50){drillEnd();return true;}const C=D.cur;
   if(!C){if(c>=D.next){const z=pick(['head','flank','chest'].filter(x=>x!==D.lastZ||RNG()<0.3));D.lastZ=z;const Tat=Math.max(0.28,[0.9,0.78,0.66,0.56,0.48][L-1]*Math.pow(0.95,D.streak));D.cur={z,t:c,t0:c+[0.5,0.42,0.35,0.3,0.25][L-1]*Math.pow(0.97,D.streak),Tat,par:false};}}
@@ -818,7 +823,7 @@ function drillTick2(t,dt,p,hit){const c=D.clk,L=D.lvl;
     if(hit&&['head','chest','flank','joue','ventre','bras'].includes(hit.z)){D.ok++;D.rts.push(c-C.bt);dmsg('Battement-touche · '+(c-C.bt).toFixed(2)+' s',true);D.cur=null;D.next=c+0.9;}
     else if(c>C.bt+[1.1,0.95,0.85,0.75,0.65][L-1]){dmsg('Trop lent après le battement',false,'Enchaîne la touche tout de suite, sa ligne revient.');D.cur=null;D.next=c+0.9;}}}
   return true;}
- if(D.id==='echauf'){if(c-D.start>=D.T){drillEnd();return true;}const z=p.head.z,y=p.head.y;DUM.position.z+=((z-3.4)-DUM.position.z)*Math.min(1,dt*1.5);
+ if(D.id==='echauf'){if(c-D.start>=D.T){drillEnd();return true;}const z=p.head.z,y=p.head.y;D.bz+=((z-3.4)-D.bz)*Math.min(1,dt*1.5);
   const left=Math.ceil(D.T-(c-D.start));const C=D.cur;const NM={marche:'Marche',retraite:'Retraite',double:'Double marche',fente:'Fente',garde:'Retour en garde',bond:'Bond avant',dretraite:'Double retraite'};
   if(!C){if(c>=D.next){let k;if(D.after){k=D.after;D.after=null;}else{const pool=['marche','retraite','marche','retraite','fente','double','dretraite'].concat(L>=3?['bond']:[]);k=pick(pool);if(z<-4.2&&['marche','double','fente','bond'].includes(k))k=pick(['retraite','dretraite']);if(z>5.6&&['retraite','dretraite'].includes(k))k=pick(['marche','double']);}
     D.n++;D.cur={k,t:c,z0:z,y0:y,win:[2.0,1.7,1.5,1.3,1.1][L-1]*(k==='double'||k==='dretraite'?1.4:1)};say(NM[k]);}}
@@ -828,14 +833,14 @@ function drillTick2(t,dt,p,hit){const c=D.clk,L=D.lvl;
   dMain([{t:C?NM[C.k]:'En garde',s:76,b:1,c:'#ffd27a'},{t:D.ok+' / '+D.n+' · '+left+' s',s:32,c:'#d8dbe0'}]);return true;}
  return false;}
 
-let D=null;
+
 function drillStart(id){G.match=null;G.lesson=null;let goal=null;if(id==='defi'){const ch=dailyCh();id=ch.id;G.lvl=ch.lvl;goal=ch.goal;}else{G.lvl=G.menuSel.lvl;store('lvl',G.lvl);}const def=DRILLS[id];const fente=id==='distance'||(goal==null&&G.menuSel.dfente!=null?G.menuSel.dfente:!!def.fente);
- const dz=Math.max(-6,FEET.f.z+0.3-(id==='echauf'?3.4:fente?2.05:1.4));DUM.position.set(0,0,dz);DUM.visible=true;OPPG.visible=false;dummyArm(0);
- D={id,def,lvl:G.lvl,fente,clk:0,start:3,ph:'count',score:0,n:0,ok:0,bad:0,rts:[],i:0,next:0,armed:true,prevTip:pl?pl.tip.clone():V(),zoneT:0,inZone:0,cmd:null,log:[]};
+ const dz=Math.max(-6,FEET.f.z+0.3-(id==='echauf'?3.4:fente?2.1:1.62)*(0.7+0.3*OS()));DUM.position.set(0,0,dz);DUM.scale.copy(DSC());TORSO.mesh.scale.x=OX();DUM.visible=true;OPPG.visible=false;dummyArm(0);
+ D={bz:dz,id,def,lvl:G.lvl,fente,clk:0,start:3,ph:'count',score:0,n:0,ok:0,bad:0,rts:[],i:0,next:0,armed:true,prevTip:pl?pl.tip.clone():V(),zoneT:0,inZone:0,cmd:null,log:[]};
  D.N={consignes:16+G.lvl,precision:20,encha:12,reflexes:20,fer:12}[id]||0;D.T={vitesse:45,distance:60,echauf:120}[id]||0;D.goal=goal;D.lives=3;D.streak=0;
  G.coach=null;drawCoach();showUI(MENU,false);showUI(RES,false);G.mode='drill';drawPanel(SCORE,[{t:def.name,s:84,b:1,center:1}],'rgba(22,24,29,0.9)');dMain([{t:'Prêt ?',s:80,b:1,c:'#ffd27a'},{t:def.name,s:34,c:'#d8dbe0'}]);say('Prêt');}
 function drillStop(){updScore();TORSO.key='';const c_=TORSO.ctx;c_.clearRect(0,0,TORSO.cv.width,TORSO.cv.height);TORSO.tex.needsUpdate=true;DUM.visible=false;ZONE.visible=false;TGTS.forEach(m=>m.visible=false);DM.lamp.material.emissive.setHex(0);OPPG.visible=true;dMain([]);}
-function tgtW(z){return DUM.position.clone().add(TGT_POS[z]);}
+function tgtW(z){return fromDL(TGT_POS[z]);}
 function showTgt(i,z,r,num){const m=TGTS[i];m.position.copy(TGT_POS[z]).add(V(0,0,0.06));m.scale.setScalar(r);m.material.map=NUMT[num||0];m.material.needsUpdate=true;m.visible=true;m.userData.z=z;}
 function hideTgts(){TGTS.forEach(m=>m.visible=false);}
 // want : zones voulues (touchées avec le bout ou le dernier tiers de la lame) ; une autre zone ne compte que si la pointe y arrive
@@ -902,9 +907,9 @@ function drillTick(t,dt,p){if(!D)return;OPPG.visible=false;D.clk+=dt;const c=D.c
    else{if(hit||ext>0.52){D.bad++;dmsg('Rouge : il ne fallait pas partir',false,'Sur le rouge, reste en garde.');D.cur=null;D.next=c+1.0;DM.lamp.material.emissive.setHex(0);}else if(c>C.t+1.1){D.ok++;dmsg('Bien, tu es resté en garde',true);D.cur=null;D.next=c+0.6;DM.lamp.material.emissive.setHex(0);}}}
   dMain([{t:'Signal '+Math.min(D.i,D.N)+' / '+D.N,s:56,b:1,c:'#ffd27a',center:1}],'rgba(10,12,16,0.6)');}
  else if(D.id==='distance'){if(c-D.start>=D.T){drillEnd();return;}const left=Math.ceil(D.T-(c-D.start));
-  if(c>=(D.mv||0)){D.mv=c+rnd([1.6,1.3,1.1,0.9,0.75][L-1],[2.2,1.8,1.5,1.3,1.1][L-1]);const st=(RNG()<0.5?-1:1)*rnd(0.3,0.5)*(L>=4&&RNG()<0.3?1.6:1);D.mvTo=cl(DUM.position.z+st,-6,FEET.f.z-1.2);D.mvFrom=DUM.position.z;D.mvT=c;D.mvD=[0.45,0.4,0.33,0.28,0.24][L-1];}
-  if(D.mvT!=null){const k=Math.min(1,(c-D.mvT)/D.mvD);DUM.position.z=D.mvFrom+(D.mvTo-D.mvFrom)*sm(k);}
-  const d=FEET.f.z+0.3-DUM.position.z,inZ=d>1.85&&d<2.35;D.zoneT+=dt;if(inZ)D.inZone+=dt;ZONE.visible=true;ZONE.position.z=DUM.position.z+2.1-0.3;ZONE.material.color.setHex(inZ?0x46e02a:0xff6a3a);
+  if(c>=(D.mv||0)){D.mv=c+rnd([1.6,1.3,1.1,0.9,0.75][L-1],[2.2,1.8,1.5,1.3,1.1][L-1]);const st=(RNG()<0.5?-1:1)*rnd(0.3,0.5)*(L>=4&&RNG()<0.3?1.6:1);D.mvTo=cl(D.bz+st,-6,FEET.f.z-1.2);D.mvFrom=D.bz;D.mvT=c;D.mvD=[0.45,0.4,0.33,0.28,0.24][L-1];}
+  if(D.mvT!=null){const k=Math.min(1,(c-D.mvT)/D.mvD);D.bz=D.mvFrom+(D.mvTo-D.mvFrom)*sm(k);}
+  const d=FEET.f.z+0.3-D.bz,inZ=d>1.85&&d<2.35;D.zoneT+=dt;if(inZ)D.inZone+=dt;ZONE.visible=true;ZONE.position.z=D.bz+2.1-0.3;ZONE.material.color.setHex(inZ?0x46e02a:0xff6a3a);
   if(!D.cur&&c>=(D.fx||D.start+4)){D.cur={t:c};D.n++;dMain([{t:'Fente !',s:96,b:1,c:'#ffd27a',center:1}],'rgba(10,12,16,0.72)');say('Fente');}
   if(D.cur){if(hit&&['head','chest','flank','ventre','joue'].includes(hit.z)){D.ok++;D.rts.push(c-D.cur.t);dmsg('Fente réussie · '+(c-D.cur.t).toFixed(2)+' s',true);D.cur=null;D.fx=c+rnd(4,7);}else if(c>D.cur.t+[1.2,1.05,0.95,0.85,0.75][L-1]){dmsg('Fente manquée',false,inZ?'Pars plus vite au signal.':'Tu étais hors distance : reste dans la zone verte.');D.cur=null;D.fx=c+rnd(4,7);}}
   else dMain([{t:(inZ?'Bonne distance':d<=1.85?'Trop près':'Trop loin')+' · '+left+' s',s:56,b:1,c:inZ?'#9be06b':'#ffb36b',center:1}],'rgba(10,12,16,0.6)');}
@@ -920,9 +925,9 @@ else if(s==='drills'){const ids=['consignes','serie','vitesse','precision','ench
  spec={lines:[{t:'Mannequin',s:46,b:1},{t:DRILLS[sel].sub+(rec?' · Record : '+rec.best:''),s:28,c:'#aeb3bc'}],btns:ids.map((id,i)=>B_('dr_'+id,DRILLS[id].name,60+(i%2)*460,140+Math.floor(i/2)*60,444,52,{on:sel===id,small:1})).concat(sel==='defi'?[]:[1,2,3,4,5].map(i=>B_('lvl'+i,'Niveau '+i,60+(i-1)*184,450,164,60,{on:M.lvl===i,small:1})))
  .concat(['distance','echauf','defi'].includes(sel)?[]:[B_('df_0','Sur place',60,525,430,60,{on:!fen,small:1}),B_('df_1','En fente',534,525,430,60,{on:fen,small:1})]).concat([B_('back','Retour',60,600,300,100),B_('startDrill','Commencer',534,600,430,100,{on:1})])};}
 else if(s==='drillEnd'){const E=G.dEnd;spec={lines:[{t:E.name+' · niveau '+E.lvl,s:46,b:1},{t:E.main,s:52,b:1,c:'#ffd27a',gap:12},{t:E.det||'',s:32,c:'#d8dbe0',gap:12},{t:E.nb?'Nouveau record : '+E.best:'Record : '+E.best,s:34,b:1,c:E.nb?'#9be06b':'#aeb3bc'}].concat(E.daily?[{t:E.daily,s:34,b:1,c:E.dOk?'#9be06b':'#ffd27a'}]:[]),btns:[B_('go_drills','Autre exercice',60,600,300,100,{small:1}),B_('startDrill','Recommencer',534,600,430,100,{on:1})]};}
-else if(s==='settings')spec={lines:[{t:'Réglages',s:54,b:1},{t:'Main d\'arme, suivi des jambes et calage de la piste.',s:28,c:'#aeb3bc'}],btns:[B_('side','Main : '+(G.side>0?'droitier':'gaucher'),60,170,430,110),B_('leg','Jambe : '+(G.legTrack?'manette à la cheville':'estimée par le casque'),534,170,430,110,{small:1}),B_('recenter','Recentrer la piste',60,310,430,110),B_('calib','Vérifier les distances',534,310,430,110,{small:1}),B_('back','Retour',60,600,300,100)]};
+else if(s==='settings')spec={lines:[{t:'Réglages',s:54,b:1},{t:'Main d\'arme, suivi des jambes et calage de la piste.',s:28,c:'#aeb3bc'}],btns:[B_('side','Main : '+(G.side>0?'droitier':'gaucher'),60,170,430,110),B_('leg','Jambe : '+(G.legTrack?'manette à la cheville':'estimée par le casque'),534,170,430,110,{small:1}),B_('recenter','Recentrer la piste',60,300,430,100),B_('calib','Vérifier les distances',534,300,430,100,{small:1}),B_('oppH_m','−',60,450,110,100),B_('oppH_x','Taille adversaire : '+(OPS.h/100).toFixed(2).replace('.',',')+' m',180,450,300,100,{small:1}),B_('oppH_p','+',490,450,110,100),B_('oppL','Adversaire : '+(OPS.left?'gaucher':'droitier'),620,450,344,100,{small:1}),B_('back','Retour',60,600,300,100)],foot:'La taille change sa hauteur, son allonge et sa fente. Vaut pour l\'adversaire, le maître et le mannequin.'};
 else if(s==='help')spec={lines:[{t:'Aide',s:54,b:1},{t:'Gâchette : choisir un bouton. Grip maintenu 1 s : recentrer la piste devant toi. B ou Y : pause et menu.',s:30,gap:12},{t:'L\'arbitre applique la priorité au sabre : attaque, parade-riposte, contre-attaque, ligne. Le verdict s\'affiche après chaque touche, avec un ralenti.',s:30,c:'#d8dbe0',gap:12},{t:'En leçon, le maître enchaîne les répétitions. Mode Annoncé : il dit ce qu\'il va faire. Choix connus : il dit ce qui peut arriver. Surprise : à toi de lire.',s:30,c:'#d8dbe0',gap:12},{t:'En match, l\'adversaire repère tes habitudes et change de plan pour te contrer.',s:30,c:'#ffd27a'}],btns:[B_('back','Retour',60,600,300,100)]};
-else if(s==='match'){const pk=M.prof||'complet';const pr=['complet','attaquant','defenseur','contre','piegeur','lignard','hasard'];spec={lines:[{t:'Match · niveau, format et profil',s:44,b:1},{t:pk==='hasard'?'Profil tiré au hasard, révélé en fin de match.':PROFILES[pk].d,s:28,c:'#b9bdc5'}],btns:[1,2,3,4,5].map(i=>B_('lvl'+i,'Niveau '+i,60+(i-1)*184,150,164,84,{on:M.lvl===i,small:1})).concat([B_('n5','En 5 touches',60,250,430,80,{on:M.N===5,small:1}),B_('n15','En 15 touches',534,250,430,80,{on:M.N===15,small:1})])
+else if(s==='match'){const pk=M.prof||'complet';const pr=['complet','attaquant','defenseur','contre','piegeur','lignard','hasard'];spec={lines:[{t:'Match · niveau, format et profil',s:44,b:1},{t:(pk==='hasard'?'Profil tiré au hasard, révélé en fin de match.':PROFILES[pk].d)+' Adversaire : '+(OPS.h/100).toFixed(2).replace('.',',')+' m, '+(OPS.left?'gaucher':'droitier')+' (Réglages).',s:28,c:'#b9bdc5'}],btns:[1,2,3,4,5].map(i=>B_('lvl'+i,'Niveau '+i,60+(i-1)*184,150,164,84,{on:M.lvl===i,small:1})).concat([B_('n5','En 5 touches',60,250,430,80,{on:M.N===5,small:1}),B_('n15','En 15 touches',534,250,430,80,{on:M.N===15,small:1})])
  .concat(pr.map((k,i)=>B_('prof_'+k,k==='hasard'?'Au hasard':PROFILES[k].name,60+(i%3)*305,345+Math.floor(i/3)*84,290,72,{on:pk===k,small:1}))).concat([B_('back','Retour',60,610,300,100),B_('startMatch','Commencer',534,610,430,100,{on:1})])};}
 else if(s==='lessons'){const ids=['centre','parades','prepa','longues','rompre','remises','contre','ligne','feintes','attaqueG','defenseG'];const SH={centre:'Jeu au centre',parades:'Parades',prepa:'Attaque sur prépa',longues:'Attaques longues',rompre:'Défense en rompant',remises:'Remises',contre:'Contre-attaques',ligne:'Contre la ligne',feintes:'Feintes',attaqueG:'Attaque (générale)',defenseG:'Défense (générale)'};spec={lines:[{t:'Leçons',s:48,b:1}],btns:ids.map((id,i)=>B_('les_'+id,SH[id],60+(i%3)*305,84+Math.floor(i/3)*64,290,56,{on:M.lesson===id,small:1})).concat([1,2,3,4,5].map(i=>B_('lvl'+i,'Niveau '+i,60+(i-1)*184,350,164,64,{on:M.lvl===i,small:1})))
  .concat(M.lesson==='parades'?['variee','quinte','tierce','quarte'].map((l,i)=>B_('line_'+l,l==='variee'?'Lignes variées':l[0].toUpperCase()+l.slice(1),60+i*232,428,212,62,{on:M.line===l,small:1})):[])
@@ -946,7 +951,7 @@ else if(s==='stats'){const st=G.stats;const ms=(st.matches||[]).slice(-4).revers
  spec={lines:[{t:'Progression',s:46,b:1}].concat(ml,ll,dl.length?[{t:'Mannequin (records)',s:30,b:1}].concat(dl):[]),btns:[B_('back','Retour',60,620,300,96)]};}
 drawUI(MENU,spec);}
 function onButton(id){audioInit();const M=G.menuSel,s=G.screen;if(id==='demo'&&G.lesson&&G.lesson.def.demo===false)return;beep(1500,0.03,0.04);
-if(id==='go_match'){G.screen='match';}else if(id==='go_lessons'){G.screen='lessons';}else if(id==='go_settings'){G.screen='settings';}else if(id==='go_drills'){G.screen='drills';}else if(id.startsWith('dr_')){M.drill=id.slice(3);M.dfente=null;}else if(id==='df_0'){M.dfente=false;}else if(id==='df_1'){M.dfente=true;}else if(id==='startDrill'){drillStart(M.drill||'consignes');return;}else if(id==='go_help'){G.screen='help';}else if(id==='welcome_ok'){store('seen',1);G.screen='main';}else if(id==='side'){G.side=-G.side;store('side',G.side);}
+if(id==='go_match'){G.screen='match';}else if(id==='go_lessons'){G.screen='lessons';}else if(id==='go_settings'){G.screen='settings';}else if(id==='go_drills'){G.screen='drills';}else if(id==='oppH_m'||id==='oppH_p'){OPS.h=cl(OPS.h+(id==='oppH_p'?5:-5),155,205);store('oppH',OPS.h);}else if(id==='oppL'){OPS.left=!OPS.left;store('oppL',OPS.left);}else if(id.startsWith('dr_')){M.drill=id.slice(3);M.dfente=null;}else if(id==='df_0'){M.dfente=false;}else if(id==='df_1'){M.dfente=true;}else if(id==='startDrill'){drillStart(M.drill||'consignes');return;}else if(id==='go_help'){G.screen='help';}else if(id==='welcome_ok'){store('seen',1);G.screen='main';}else if(id==='side'){G.side=-G.side;store('side',G.side);}
 else if(id==='recenter'){wantRecenter=true;if(G.screen==='pause'){}}else if(id==='stats'){G.screen='stats';}
 else if(id.startsWith('lvl')){M.lvl=+id.slice(3);}else if(id.startsWith('prof_'))M.prof=id.slice(5);else if(id==='n5')M.N=5;else if(id==='n15')M.N=15;else if(id.startsWith('les_'))M.lesson=id.slice(4);else if(id.startsWith('lm_'))M.lmode=id.slice(3);else if(id.startsWith('line_'))M.line=id.slice(5);
 else if(id==='back'){if(G.screen==='calib'){TICKS.visible=false;G.mode='menu';G.screen='settings';}else G.screen='main';}
@@ -1083,7 +1088,7 @@ if(inPh){
   for(let i=0;i<=5&&!hit;i++){const k=i/5,A=plPrev.hand.clone().lerp(p.hand,k).addScaledVector(p.dir,GUARD+0.02),Bq=plPrev.tip.clone().lerp(p.tip,k);
    const zones=[['head',ptSeg(H,A,Bq)-0.145],['head',ptSeg(bib,A,Bq)-0.08],['tronc',segSeg(A,Bq,t1,a2)-0.185],['bras',segSeg(A,Bq,sk.shR,eR)-0.06],['avant-bras',segSeg(A,Bq,eR,wr)-0.05],['poignet',ptSeg(wr,A,Bq)-0.055],['bras',Math.min(segSeg(A,Bq,sk.shL,J.eL),segSeg(A,Bq,J.eL,J.hl))-0.05]];
    let best=null;for(const z of zones)if(z[1]<0&&(!best||z[1]<best[1]))best=z;
-   if(best){hit=best[0]==='tronc'?(Bq.x<sk.Pv.x-0.04?'flank':'chest'):best[0];P.hitAZone=best[0];}}
+   if(best){hit=best[0]==='tronc'?((Bq.x-sk.Pv.x)*OX()<-0.04?'flank':'chest'):best[0];P.hitAZone=best[0];}}
   if(hit){const hk=['bras','avant-bras','poignet'].includes(hit)?'arm':hit;if(opp.ph==='parry'&&opp.pp>0.7&&NEED_B[hk]!==opp.pl)P.bParryWrong=true;if(opp.ph==='parry'&&opp.pp>0.7&&NEED_B[hk]===opp.pl){bParried(t);}else registerHit('A',t,hit);}}
  if(P.first==null&&!P.exit){const outL=Math.abs(FEET.f.x)>0.95||Math.abs(FEET.b.x)>0.95;P.outT=outL?(P.outT||0)+dt:0;const outR=FEET.f.z>7&&FEET.b.z>7;P.outRT=outR?(P.outRT||0)+dt:0;if(P.outT>0.25){P.exit={type:'laterale',t,z:FEET.f.z};evTxt(t,'Sortie latérale');say('Halte');P.frozen=true;P.first=t;}
   else if(P.outRT>0.2){P.exit={type:'arriere',t};evTxt(t,'Tu franchis la limite arrière');P.hitB=t;P.first=t;P.frozen=true;say('Halte');}}
@@ -1129,7 +1134,7 @@ $('bar').onclick=async()=>{audioInit();try{session=await navigator.xr.requestSes
 try{R.xr.setFoveation&&R.xr.setFoveation(1);}catch(e){}await R.xr.setSession(session);session.addEventListener('selectstart',e=>onSelect(e.inputSource));
 begin();G.autoRecenter=NOW+0.6;session.addEventListener('end',()=>{session=null;G.started=false;applyAR(false);$('ov').style.display='flex';});}catch(e){applyAR(false);$('msg').textContent='Échec du lancement en réalité mixte : '+e.message;}};
 $('bdesk').onclick=()=>{audioInit();begin();$('desk').style.display='block';};
-window.__G={G,opp,FEET,get D(){return D;},DUM,TGTS,TGT_POS,DM,get P(){return P;},set P(v){P=v;},tick,begin,startReady,R,SC,CAM,WORLD,judge,onButton,runDemo,LESSONS,prioAt,LP,get LIVE(){return LIVE;},setRNG:f=>{RNG=f;}};
+window.__G={G,opp,FEET,fromDL,playerTargets,get D(){return D;},DUM,TGTS,TGT_POS,DM,get P(){return P;},set P(v){P=v;},tick,begin,startReady,R,SC,CAM,WORLD,judge,onButton,runDemo,LESSONS,prioAt,LP,get LIVE(){return LIVE;},setRNG:f=>{RNG=f;}};
 </script>
 </body>
 </html>
