@@ -159,7 +159,7 @@ function say(txt){if(G.sim)return;try{if(!window.speechSynthesis)return;const u=
 // ================= état global =================
 const H0=2.3,RIPW=0.4,LOCK=0.17;
 const G={mode:'menu',screen:'main',legTrack:load('leg',false),side:load('side',1),pitch:0,lvl:load('lvl',3),sim:false,started:false,
- match:null,lesson:null,menuSel:{prof:'complet',lvl:load('lvl',3),N:5,lesson:'centre',line:'variee'},replay:{speed:0.35,play:true,view:'side'},stats:load('stats',{})};
+ match:null,lesson:null,menuSel:{lmode:'guide',prof:'complet',lvl:load('lvl',3),N:5,lesson:'centre',line:'variee'},replay:{speed:0.35,play:true,view:'side'},stats:load('stats',{})};
 const PLANS={franche:'Attaque franche',temps:'Attaque avec temps',feinte:'Feinte tête, finale flanc',prep:'Préparation à petits pas',arme:'Armé large',ligne:'Pointe en ligne',piege:'Faux temps mort (piège)',attente:'Attente, parade-riposte',rompre:'Défense en rompant'};
 const PROFILES={
 complet:{name:'Complet',d:'Il utilise tout son répertoire.',plan:{},resp:{},blade:1,hop:0.3},
@@ -173,7 +173,7 @@ function LP(){const l=G.lvl-1;const pf=PF();const r=LP0(l);r.manchette=Math.min(
 function LP0(l){return{spd:[1.25,1.12,1.0,0.88,0.78][l],react:[0.36,0.29,0.23,0.19,0.15][l],parryAcc:[0.45,0.6,0.72,0.82,0.9][l],ripDelay:[0.42,0.3,0.2,0.14,0.1][l],cue:[0,0.25,0.5,0.75,1][l],adapt:[0,0.35,0.55,0.75,1][l],derobe:[0,0.2,0.4,0.6,0.75][l],prepAtk:[0.1,0.25,0.4,0.55,0.7][l],manchette:[0.1,0.3,0.5,0.7,0.85][l],beatB:[0,0,0.3,0.5,0.7][l],remiseB:[0,0.15,0.3,0.45,0.6][l]};}
 let P=null,pl=null,plPrev=null,NOW=0,LIVE=null;
 const opp={};
-function resetOpp(){Object.assign(opp,{chaseTried:false,reInitAt:null,redoubled:false,prhy:null,rhy:'regulier',stopped:false,restarted:false,baseF:G.place?G.place.bF:-2,wob:0,mouA:0,ba:null,nextBa:0,ctx:'none',fakeUntil:0,intent:false,intentKind:'attaque',ev:[],e:0.12,eT:0.12,k:6,low:0,lowT:0,a:0,aT:0,pp:0,ppT:0,pl:'quinte',dr:0,drT:0,df:0,dfT:0,aim:'chest',aimP:null,plan:null,ph:'garde',steps:0,until:0,next:0,lunged:false,atk:false,react:0.25,resp:null,respAt:0,lastDer:-9,ripAt:null,beatAim:0});}
+function resetOpp(){Object.assign(opp,{coachHold:false,coachSteps:null,chaseTried:false,reInitAt:null,redoubled:false,prhy:null,rhy:'regulier',stopped:false,restarted:false,baseF:G.place?G.place.bF:-2,wob:0,mouA:0,ba:null,nextBa:0,ctx:'none',fakeUntil:0,intent:false,intentKind:'attaque',ev:[],e:0.12,eT:0.12,k:6,low:0,lowT:0,a:0,aT:0,pp:0,ppT:0,pl:'quinte',dr:0,drT:0,df:0,dfT:0,aim:'chest',aimP:null,plan:null,ph:'garde',steps:0,until:0,next:0,lunged:false,atk:false,react:0.25,resp:null,respAt:0,lastDer:-9,ripAt:null,beatAim:0});}
 resetOpp();
 
 // ================= adversaire : déplacements =================
@@ -205,9 +205,10 @@ const other=w=>w==='A'?'B':'A';
 
 // ================= adversaire : décisions =================
 function bAtkNow(t){if(!opp.atk){opp.atk=true;E('atk','B',{kind:opp.intentKind||'attaque'});evTxt(t,'Son bras menace : il attaque');}}
-function bAttack(t,aim,why){if(P&&P.bIntentT==null&&!['riposte','remise','arret'].includes(why))P.bIntentT=t;const imm=['riposte','remise','arret','manchette','redoublement'].includes(why);opp.intent=true;opp.intentKind=why||'attaque';if(imm)bAtkNow(t);else if(!opp.atk&&!P.E.some(e=>e.who==='B'&&e.type==='prep'&&t-e.t<3))E('prep','B');opp.aim=aim||opp.aim;opp.ph='adv';opp.steps=0;opp.rhy=imm?'regulier':pickRhythm();opp.stopped=false;opp.lowT=0;opp.aT=0;opp.ppT=0;if(P&&P.cueT==null)P.cueT=t;}
+function bAttack(t,aim,why){if(P&&P.bIntentT==null&&!['riposte','remise','arret'].includes(why))P.bIntentT=t;const imm=['riposte','remise','arret','manchette','redoublement'].includes(why);opp.intent=true;opp.intentKind=why||'attaque';if(imm)bAtkNow(t);else if(!opp.atk&&!P.E.some(e=>e.who==='B'&&e.type==='prep'&&t-e.t<3))E('prep','B');opp.aim=aim||opp.aim;opp.ph='adv';opp.steps=0;if(COACH()&&pl&&LIVE){const L0=opp.plan==='temps'?0.36:0.5;opp.coachSteps=Math.max(0,Math.ceil((pl.torsoZ-LIVE.sk.Pv.z-2.15)/L0));}opp.rhy=imm?'regulier':pickRhythm();opp.stopped=false;opp.lowT=0;opp.aT=0;opp.ppT=0;if(P&&P.cueT==null)P.cueT=t;}
 const RHY={regulier:{d:[1,1,1,1,1,1],l:[1,1,1,1,1,1],lunge:1},accel:{d:[1.35,1.0,0.75,0.75,0.7,0.7],l:[0.7,0.9,1.1,1.1,1,1],lunge:0.85},lentVite:{d:[1.5,0.7,0.7,0.7,0.7,0.7],l:[0.6,1.1,1,1,1,1],lunge:0.8},viteLent:{d:[0.75,1.45,0.8,0.8,0.8,0.8],l:[1.1,0.6,1,1,1,1],lunge:0.8},courtLong:{d:[0.8,1.1,0.9,0.9,0.9,0.9],l:[0.5,1.25,1,1,1,1],lunge:0.85},arret:{d:[1,1,1,1,1,1],l:[0.9,0.9,1,1,1,1],lunge:0.85,stopAt:1}};
-function pickRhythm(){if(G.forceRhy)return G.forceRhy;const lv=G.lvl;const w={regulier:lv<=1?3:lv<=2?1.5:0.6,accel:1,lentVite:lv>=2?1:0.3,viteLent:lv>=3?1:0.1,courtLong:lv>=2?1:0.3,arret:lv>=3?(opp.plan==='temps'?1.2:0.4):0};return wpick(w);}
+const COACH=()=>!!(G.lesson&&G.lesson.mode==='guide');
+function pickRhythm(){if(G.forceRhy)return G.forceRhy;if(COACH())return G.lesson.stage>=2?pick(['regulier','lentVite','accel']):'regulier';const lv=G.lvl;const w={regulier:lv<=1?3:lv<=2?1.5:0.6,accel:1,lentVite:lv>=2?1:0.3,viteLent:lv>=3?1:0.1,courtLong:lv>=2?1:0.3,arret:lv>=3?(opp.plan==='temps'?1.2:0.4):0};return wpick(w);}
 function bLunge(t){bAtkNow(t);if(P)P.bAimAtFinal=opp.plan==='feinte'?opp.feinteTo:opp.aim;opp.ev.push([t,'l',1.0,0.22*LP().spd*((RHY[opp.rhy]||RHY.regulier).lunge),G.lvl>=4?1:0]);opp.ph='lunge';opp.lunged=true;opp.until=t+0.3*LP().spd;opp.eT=1;opp.k=16;E('final','B');evTxt(t,'B part en fente');}
 function bEnd(t,txt){opp.intent=false;if(opp.atk){opp.atk=false;E('end','B');}if(txt)evTxt(t,txt);}
 function bRecover(t,dur){if(opp.lunged){opp.ev.push([t,'r',1.0,0.35]);opp.lunged=false;}opp.eT=0.15;opp.k=6;opp.ph='recover';opp.until=t+(dur||0.45);}
@@ -221,30 +222,30 @@ function oppUpdate(t,dt,p,sk){const lp=LP();const dist=p.torsoZ-sk.Pv.z;const st
 const aArm=P&&P.aArm,aPrep=P&&P.aPrepT!=null&&t-P.aPrepT<0.4;
 const active=G.mode==='phrase'&&P&&!P.frozen;
 // couche réactive (quand B n'attaque pas)
-if(active&&!opp.atk&&['prep','wait','trap','ligne','rompreW','recover','guard2','approach','chase'].includes(opp.ph)){
+if(active&&!opp.atk&&['prep','wait','trap','ligne','rompreW','recover','guard2','approach','chase'].includes(opp.ph)&&(!COACH()||['trap','wait'].includes(opp.ph))){
  if(aArm&&dist<3.6&&!opp.resp&&opp.ph!=='ligne'){opp.resp=chooseResponse();opp.respAt=t+lp.react*rnd(0.85,1.2)*((opp.ph==='trap'||opp.ph==='wait')?0.5:1);}
- else if(!aArm&&aPrep&&dist<2.75&&!opp.resp&&opp.ph!=='ligne'&&RNG()<lp.prepAtk*dt*2.5){opp.resp='onprep';opp.respAt=t+lp.react*0.8;}
- if(P&&P.aFaultT!=null&&t-P.aFaultLast<0.15&&t-P.aFaultT>0.08&&p.hand.clone().addScaledVector(p.dir,-0.07).distanceTo(sk.shR)<2.0&&!opp.resp&&!P.mchTried){P.mchTried=true;if(RNG()<lp.manchette){opp.resp='manchette';opp.respAt=t+lp.react*0.7;}}}
+ else if(!COACH()&&!aArm&&aPrep&&dist<2.75&&!opp.resp&&opp.ph!=='ligne'&&RNG()<lp.prepAtk*dt*2.5){opp.resp='onprep';opp.respAt=t+lp.react*0.8;}
+ if(!COACH()&&P&&P.aFaultT!=null&&t-P.aFaultLast<0.15&&t-P.aFaultT>0.08&&p.hand.clone().addScaledVector(p.dir,-0.07).distanceTo(sk.shR)<2.0&&!opp.resp&&!P.mchTried){P.mchTried=true;if(RNG()<lp.manchette){opp.resp='manchette';opp.respAt=t+lp.react*0.7;}}}
 if(active&&opp.resp&&t>=opp.respAt){const r=opp.resp;opp.resp=null;
  if(r==='parry'){bStartParry(t,sk,p);evTxt(t,'B se met en parade');}
  else if(r==='retreat'){opp.ph='retreat';opp.steps=0;evTxt(t,'B rompt');}
  else if(r==='counter'){opp.aim='arm';opp.eT=1;opp.k=16;opp.lowT=0;opp.aT=0;opp.atk=true;E('atk','B',{kind:'arret'});opp.ph='counter';opp.until=t+0.6;evTxt(t,'B tend le bras en arrêt');}
  else if(r==='manchette'){bAttack(t,'wrist',P.aArm?'arret':'manchette');opp.eT=1;opp.k=18;evTxt(t,'B contre-attaque à la manchette');if(p.hand.clone().addScaledVector(p.dir,-0.07).distanceTo(sk.shR)>1.4)bLunge(t);else{bAtkNow(t);opp.ph='counter';opp.until=t+0.5;}}
  else if(r==='onprep'){bAttack(t,pick(['chest','head']),'attaque');evTxt(t,'B attaque ta préparation');if(dist<=2.25)bLunge(t);}}
-if(active&&!opp.atk&&!opp.resp&&dist<2.35&&t>(opp.dgNext||0)&&!busy(t)&&['prep','trap','guard2','wait','rompreW','approach','chase','recover'].includes(opp.ph)){opp.dgNext=t+0.2;
+if(active&&!COACH()&&!opp.atk&&!opp.resp&&dist<2.35&&t>(opp.dgNext||0)&&!busy(t)&&['prep','trap','guard2','wait','rompreW','approach','chase','recover'].includes(opp.ph)){opp.dgNext=t+0.2;
  if(RNG()<[0.1,0.3,0.55,0.8,0.95][G.lvl-1]){const att=['prep','approach','chase','guard2'].includes(opp.ph)&&!P.aArm&&RNG()<(opp.plan==='attente'||opp.plan==='rompre'?0.25:0.6);
   if(att){opp.plan=opp.plan==='temps'?'temps':'franche';bAttack(t,pick(['head','chest','flank']));evTxt(t,'À distance : il finit');if(dist<=2.25)bLunge(t);}
   else{const ok=(G.lvl>=3&&RNG()<0.35)?hopB(t,-0.45,0.22):stepB(t,-0.45,0.24);if(ok){evTxt(t,'Trop près : il reprend la distance');if(opp.ph==='trap')opp.until+=0.3;}else{bAttack(t,'chest');if(dist<=2.25)bLunge(t);}}}}
-if(active&&!G.sim&&!opp.atk&&!opp.resp&&G.lvl>=3&&t>(opp.mirNext||0)&&['approach','chase','wait','trap','guard2','prep','rompreW'].includes(opp.ph)){const pv=FEET.vz||0;
+if(active&&!G.sim&&!COACH()&&!opp.atk&&!opp.resp&&G.lvl>=3&&t>(opp.mirNext||0)&&['approach','chase','wait','trap','guard2','prep','rompreW'].includes(opp.ph)){const pv=FEET.vz||0;
  if(pv<-0.55&&dist<3.0&&!busy(t)){opp.mirNext=t+0.22;if(RNG()<[0,0,0.5,0.75,0.9][G.lvl-1]){if(!(P.aPrepT!=null&&RNG()<lp.prepAtk*0.5)){if(hopB(t,-0.32,0.15)||stepB(t,-0.32,0.17))evTxt(t,'Tu avances : il recule aussitôt');}}}
  else if(pv>0.55&&dist>2.6&&!busy(t)&&['approach','chase','prep','guard2'].includes(opp.ph)){opp.mirNext=t+0.22;if(RNG()<[0,0,0.5,0.75,0.9][G.lvl-1]){stepB(t,0.32,0.16);evTxt(t,'Tu romps : il suit aussitôt');}}}
 switch(opp.ph){
 case 'garde':opp.eT=0.12;opp.k=6;if(active&&P.allez&&t>=P.allez+opp.react)startPlan(t,sk,dist);break;
 case 'adv':{if(dist<=2.65&&G.lvl>=2){opp.eT=Math.max(opp.eT,G.lvl>=3?0.88:0.75);opp.k=Math.max(opp.k,12);}
  if(dist<=2.12&&busy(t)&&G.lvl>=3){if(opp.plan==='feinte'){opp.aim=opp.feinteTo;evTxt(t,'Changement de ligne');}bLunge(t);break;}
- if(!busy(t)){const lv=G.lvl-1;const mx=opp.plan==='temps'?[6,5,4,4,3][lv]:[3,2,2,1,1][lv];const hp=PF().hop||0.3;
+ if(!busy(t)){const lv=G.lvl-1;const mx=COACH()?Math.max(0,(opp.coachSteps==null?2:opp.coachSteps)-1):opp.plan==='temps'?[6,5,4,4,3][lv]:[3,2,2,1,1][lv];const hp=COACH()?0:(PF().hop||0.3);
  if(G.lvl>=3&&dist>2.15&&dist<=2.6&&!opp.balDone&&RNG()<0.35*hp*2){opp.balDone=true;hopB(t,0.42,0.22);opp.ph='balestra';opp.until=t+0.22*LP().spd;evTxt(t,'B fait une balestra');break;}
- if(dist>2.15&&opp.steps>=mx+1+(opp.stopped?1:0)&&!opp.chaseTried&&!G.sim){opp.chaseTried=true;if(RNG()<[0.05,0.3,0.6,0.85,0.95][G.lvl-1]*(PF().chase||1)){toChase(t);break;}}
+ if(dist>2.15&&opp.steps>=mx+1+(opp.stopped?1:0)&&!opp.chaseTried&&!G.sim&&!COACH()){opp.chaseTried=true;if(RNG()<[0.05,0.3,0.6,0.85,0.95][G.lvl-1]*(PF().chase||1)){toChase(t);break;}}
  if(dist<=2.15||opp.steps>=mx+1+(opp.stopped?1:0)){if(opp.plan==='feinte'){opp.aim=opp.feinteTo;evTxt(t,'Changement de ligne');}bLunge(t);}
  else{const ry=RHY[opp.rhy]||RHY.regulier,i=Math.min(opp.steps,5);
   if(ry.stopAt!=null&&opp.steps>=ry.stopAt&&!opp.stopped&&opp.atk){opp.stopped=true;opp.ev.push([t,'s',0.001,rnd(0.25,0.4)]);E('stop','B');evTxt(t,'B s\'arrête net');break;}
@@ -260,13 +261,13 @@ case 'approach':{opp.eT=0.12+0.15*lp.cue;opp.k=5;if(!busy(t)){const mx=opp.after
 case 'balestra':if(t>=opp.until){if(opp.plan==='feinte'){opp.aim=opp.feinteTo;evTxt(t,'Changement de ligne');}bLunge(t);}break;
 case 'lunge':if(t>opp.until&&P&&P.hitB==null){P.bMiss=t;bEnd(t,'Sa fente tombe dans le vide');opp.ph='missed';opp.until=t+[0.45,0.4,0.35,0.3,0.25][G.lvl-1];}break;
 case 'missed':{// redoublement immédiat si tu ne ripostes pas et que tu es encore à portée
- if(G.lvl>=3&&!G.sim&&P&&!P.aArm&&!opp.redoubled&&t>opp.until-0.05&&dist<2.0&&RNG()<0.25+0.12*G.lvl){opp.redoubled=true;opp.lunged=false;bAttack(t,pick(['head','chest','flank']),'redoublement');bAtkNow(t);opp.eT=1;opp.k=16;opp.ph='counter';opp.until=t+0.5;evTxt(t,'B redouble');break;}
+ if(G.lvl>=3&&!G.sim&&!COACH()&&P&&!P.aArm&&!opp.redoubled&&t>opp.until-0.05&&dist<2.0&&RNG()<0.25+0.12*G.lvl){opp.redoubled=true;opp.lunged=false;bAttack(t,pick(['head','chest','flank']),'redoublement');bAtkNow(t);opp.eT=1;opp.k=16;opp.ph='counter';opp.until=t+0.5;evTxt(t,'B redouble');break;}
  if(t>opp.until)bRecover(t,[0.45,0.4,0.35,0.3,0.28][G.lvl-1]);break;}
 case 'recover':if(t>opp.until){opp.ph='guard2';opp.eT=0.12;opp.reInitAt=t+[1.1,0.8,0.55,0.35,0.22][G.lvl-1]*rnd(0.8,1.3);}break;
 case 'guard2':opp.eT=0.12;opp.k=6;opp.ppT=0;
  // il reprend l'initiative si tu ne la prends pas
  if(opp.reInitAt==null)opp.reInitAt=t+[1.3,1.0,0.7,0.45,0.3][G.lvl-1]*rnd(0.8,1.3);
- if(G.mode==='phrase'&&!G.sim&&P&&!P.frozen&&!opp.resp&&!opp.atk&&!P.aArm&&t>opp.reInitAt){opp.reInitAt=null;
+ if(G.mode==='phrase'&&!G.sim&&!COACH()&&P&&!P.frozen&&!opp.resp&&!opp.atk&&!P.aArm&&t>opp.reInitAt){opp.reInitAt=null;
   const fv=FEET.vz||0;if(fv>0.3){opp.plan='temps';bGo(t,dist,pick(['head','chest']),'Tu romps : B marche sur toi');}
   else if(fv<-0.3&&dist<2.8){bAttack(t,pick(['head','chest']));evTxt(t,'Tu avances bras plié : B attaque ta préparation');if(dist<=2.25)bLunge(t);}
   else{opp.plan=wpick({franche:1.2,temps:0.8,feinte:G.lvl>=3?0.7:0.2});bGo(t,dist,pick(['head','chest','flank']),'B reprend l\'initiative');}}
@@ -288,17 +289,17 @@ case 'retreat':opp.eT=0.1;opp.lowT=1;{const aDone=P&&(!P.aArm||(P.aLandT!=null&&
  if(aDone&&P.aEverAtk){bAttack(t,pick(['head','chest']),'attaque');evTxt(t,'B attaque ton attaque ratée');if(dist<=2.25)bLunge(t);}
  else if(!busy(t)&&opp.steps<3){if(G.lvl>=3&&RNG()<0.3)hopB(t,-0.45,0.24);else stepB(t,-0.5,0.26);opp.steps++;}else if(!busy(t)&&opp.steps>=3&&!P.aArm){opp.ph='guard2';}}break;
 case 'parry':opp.ppT=1;if(t>opp.until||(P&&!P.aArm&&t>opp.until-0.8)){opp.ppT=0;opp.ph='guard2';}break;
-case 'parried':opp.dfT=1;if(t>opp.until){opp.dfT=0;if(P&&!P.ripA&&!P.bRemised&&RNG()<lp.remiseB&&dist<2.3){P.bRemised=true;}if(P&&!P.ripA&&P.bRemised===true&&!P.bRemDone&&dist<2.3){P.bRemDone=true;bAttack(t,opp.aim,'remise');opp.eT=1;opp.k=14;opp.ph='counter';opp.until=t+0.5;evTxt(t,'B remet');}else bRecover(t,0.4);}break;
+case 'parried':opp.dfT=1;if(COACH()&&!opp.coachHold){opp.coachHold=true;opp.until=t+0.9;}if(t>opp.until){opp.dfT=0;if(P&&!P.ripA&&!P.bRemised&&RNG()<lp.remiseB&&dist<2.3){P.bRemised=true;}if(P&&!P.ripA&&P.bRemised===true&&!P.bRemDone&&dist<2.3){P.bRemDone=true;bAttack(t,opp.aim,'remise');opp.eT=1;opp.k=14;opp.ph='counter';opp.until=t+0.5;evTxt(t,'B remet');}else bRecover(t,0.4);}break;
 case 'riposteWait':opp.ppT=1;if(t>=opp.ripAt){opp.ppT=0;opp.atk=false;bAttack(t,pick(['head','chest']),'riposte');opp.eT=1;opp.k=16;evTxt(t,'B riposte');if(dist>1.75)bLunge(t);else{opp.ph='counter';opp.until=t+0.5;}}break;
 case 'counter':if(t>opp.until){bEnd(t);opp.eT=0.12;opp.k=6;opp.ph='guard2';}break;
 case 'beatB':{opp.eT=0.6;opp.k=14;opp.beatAim=Math.min(1,opp.beatAim+dt*5);if(t>opp.until){opp.beatAim=0;opp.ph='guard2';}break;}
 case 'halt':opp.eT=0.12;opp.k=4;opp.dfT=0;opp.ppT=0;opp.aT=0;opp.drT=0;break;}
 // dérobement : quand ta lame vient chercher la sienne
 if(active&&opp.ph==='ligne'&&p&&LIVE){const d=segSeg(p.hand.clone().addScaledVector(p.dir,0.2),p.tip,LIVE.arm.hand,LIVE.arm.tip);const sp=p.tip.distanceTo(plPrev.tip)/Math.max(dt,1e-3);
- if(d<0.22&&sp>0.6&&t-opp.lastDer>0.6){opp.lastDer=t;if(RNG()<lp.derobe&&!G.noDerobe){opp.drT=1;opp.derEnd=t+0.28;evTxt(t,'B dérobe');E('derobe','B');}}}
+ if(d<0.22&&sp>0.6&&t-opp.lastDer>0.6){opp.lastDer=t;if(RNG()<lp.derobe&&!G.noDerobe&&(!COACH()||G.lesson.stage>=2)){opp.drT=1;opp.derEnd=t+0.28;evTxt(t,'B dérobe');E('derobe','B');}}}
 if(opp.derEnd&&t>opp.derEnd){opp.drT=0;opp.derEnd=null;}
 // B bat ta lame si tu tiens une ligne
-if(active&&!opp.atk&&P&&P.aLigne&&lp.beatB>0&&!opp.triedBeat&&['prep','wait','trap','guard2'].includes(opp.ph)&&dist<2.9&&t-P.aLigneT>0.45){opp.triedBeat=true;if(RNG()<lp.beatB){opp.ph='beatB';opp.until=t+0.45;evTxt(t,'B cherche ton fer');}}
+if(active&&!COACH()&&!opp.atk&&P&&P.aLigne&&lp.beatB>0&&!opp.triedBeat&&['prep','wait','trap','guard2'].includes(opp.ph)&&dist<2.9&&t-P.aLigneT>0.45){opp.triedBeat=true;if(RNG()<lp.beatB){opp.ph='beatB';opp.until=t+0.45;evTxt(t,'B cherche ton fer');}}
 bladeSchedule(t,dt,dist);
 
 
@@ -309,7 +310,7 @@ const TQ=[];function setTimeout0(fn,d){TQ.push({t:NOW+d,fn});}
 function toChase(t){if(opp.atk){opp.atk=false;E('end','B');}opp.intent=false;opp.ph='chase';opp.eT=0.3;opp.lowT=0.3;opp.steps=0;evTxt(t,'Tu romps : il ne finit pas, il te pousse');}
 function bGo(t,dist,aim,txt){const mx=[3,2,2,1,1][G.lvl-1];if(dist>2.1+0.5*mx+0.25){opp.ph='approach';opp.after=['franche','temps','feinte'].includes(opp.plan)?opp.plan:'franche';opp.steps=0;opp.eT=0.15;opp.lowT=0.6;opp.aimNext=aim;evTxt(t,'B reprend la distance');}else{bAttack(t,aim);evTxt(t,txt||'B part en attaque');}}
 function startPlan(t,sk,dist){const pl_=opp.plan;const lp=LP();if(startPlanPre(t,pl_,dist))return;startPlanCore(t,pl_,dist);}
-function startPlanPre(t,pl_,dist){if(pl_==='franche'||pl_==='feinte'||pl_==='temps'){const mx=pl_==='temps'?[6,5,4,4,3][G.lvl-1]:[3,2,2,1,1][G.lvl-1];if(G.lvl>=2&&dist>2.1+0.5*mx+0.25){opp.ph='approach';opp.after=pl_;opp.steps=0;opp.lowT=0.6;E('prep','B');evTxt(t,'B prend la distance, petits pas rapides');if(P.cueT==null)P.cueT=t;return true;}}return false;}
+function startPlanPre(t,pl_,dist){if(COACH())return false;if(pl_==='franche'||pl_==='feinte'||pl_==='temps'){const mx=pl_==='temps'?[6,5,4,4,3][G.lvl-1]:[3,2,2,1,1][G.lvl-1];if(G.lvl>=2&&dist>2.1+0.5*mx+0.25){opp.ph='approach';opp.after=pl_;opp.steps=0;opp.lowT=0.6;E('prep','B');evTxt(t,'B prend la distance, petits pas rapides');if(P.cueT==null)P.cueT=t;return true;}}return false;}
 function startPlanCore(t,pl_,dist){const lp=LP();
 if(pl_==='franche'){bAttack(t,opp.aim);evTxt(t,'B part, bras qui s\'allonge dès le premier pas');}
 else if(pl_==='temps'){bAttack(t,opp.aim);evTxt(t,'B marche sur toi, bras qui s\'allonge progressivement');}
@@ -329,7 +330,8 @@ function bladeSchedule(t,dt,dist){const lv=G.lvl,ph=opp.ph;const off=['approach'
  opp.ctx=off?'off':def?'def':'none';opp.wob=off?[0.025,0.04,0.055,0.065,0.075][lv-1]:def?[0.015,0.02,0.025,0.03,0.035][lv-1]:0;
  if(opp.ba&&(t>opp.ba.t0+opp.ba.d||opp.ba.ctx!==opp.ctx))opp.ba=null;
  if(!opp.nextBa)opp.nextBa=t+rnd(0.3,1.2);
- if(!opp.ba&&opp.ctx!=='none'&&t>opp.nextBa&&G.mode!=='menu'&&G.mode!=='calib'){if(!(opp.ctx==='def'&&dist>4.2)){opp.ba=newBladeAct(t,opp.ctx,lv);if(opp.ba.type==='stop'&&!busy(t))opp.ev.push([t,'s',0.18,0.16]);}opp.nextBa=t+(opp.ba?opp.ba.d:0)+rnd(0.25,1.4)*(1.5-0.18*lv);}
+ if(COACH()){opp.wob=0.015;opp.ba=null;}
+ if(!COACH()&&!opp.ba&&opp.ctx!=='none'&&t>opp.nextBa&&G.mode!=='menu'&&G.mode!=='calib'){if(!(opp.ctx==='def'&&dist>4.2)){opp.ba=newBladeAct(t,opp.ctx,lv);if(opp.ba.type==='stop'&&!busy(t))opp.ev.push([t,'s',0.18,0.16]);}opp.nextBa=t+(opp.ba?opp.ba.d:0)+rnd(0.25,1.4)*(1.5-0.18*lv);}
  opp.mouA=opp.ba&&opp.ba.big?1:0;
  // en défense, la pointe reste dirigée vers ta main et vient te gêner
  if(opp.ctx==='def'&&!opp.atk){if(t>(opp.defNext||0)){opp.defNext=t+rnd(0.7,1.6);opp.defAim=wpick({wrist:2,eyes:lv>=2?1.1:0,chest:0.5});opp.defE=rnd(0.14,0.42)+(lv>=4?rnd(-0.05,0.1):0);}
@@ -421,7 +423,8 @@ if(res.w==='A'){
  if(L==='prepa'&&(plan==='prep'||plan==='arme')&&bAtk&&aAtk&&aAtk.t>bAtk.t&&!aPar)out.msgs.push('Touche, mais tu es parti après lui : l\'exercice demande de partir sur sa préparation.');
  return out;}
 // B a touché ou pas de touche
-if(res.w==='B'&&P.evs.some(e=>/il te pousse/.test(e.txt)))out.msgs.push('Il ne s\'est pas laissé faire finir court : il t\'a poussé jusqu\'au fond. Pendant qu\'il marche bras plié, attaque sa préparation, ou pare sa finale.');
+if(L==='parades'&&G.lesson&&G.lesson.mode==='guide'&&!aPar&&(P.maxBack||0)>0.35)out.msgs.push('Reste sur place : dans cet exercice, laisse-le finir et pare sa finale.');
+else if(res.w==='B'&&P.evs.some(e=>/il te pousse/.test(e.txt)))out.msgs.push('Il ne s\'est pas laissé faire finir court : il t\'a poussé jusqu\'au fond. Pendant qu\'il marche bras plié, attaque sa préparation, ou pare sa finale.');
 else if(plan==='ligne'&&!P.E.some(e=>e.type==='beat'&&e.who==='A')&&aAtk)out.msgs.push('Sa pointe était en ligne : bats son fer avant d\'attaquer.');
 else if(plan==='ligne'&&P.E.some(e=>e.type==='derobe'))out.msgs.push('Il a dérobé ton battement. Feinte le battement, ou recommence avant d\'attaquer.');
 else if((plan==='prep'||plan==='arme')&&aAtk&&bAtk&&aAtk.t>bAtk.t)out.msgs.push('Trop tard : il avait déjà lancé sa finale. Pars pendant ses petits pas'+(plan==='arme'?' ou sur son armé.':'.'));
@@ -447,9 +450,9 @@ function placeTarget(){return G.place?G.place.pf:2.0;}
 function startReady(t,plan,aim){newPhrase(t);opp.plan=plan;opp.aim=aim||pick(['head','chest','flank']);P.plan=plan;opp.react=(plan==='franche'||plan==='feinte'?rnd(0.16,0.3):rnd(0.22,0.4))*LP().spd;
 RP.visible=false;RLAB.mesh.visible=false;OPPG.visible=true;showUI(RES,false);showUI(MENU,false);
 const tz=placeTarget();if(!R.xr.isPresenting&&!G.sim&&!window.__SIMFN){SIM.z=tz+0.3;SIM.lunge=0;FEET.f.z=tz;FEET.b.z=tz+0.65;}
-if(!G.sim&&Math.abs(FEET.f.z-tz)>0.2){G.mode='place';PLACE_M.position.set(0,0.075,tz);PLACE_M.visible=true;P.placeOk=0;return;}
+if(!G.sim&&!COACH()&&Math.abs(FEET.f.z-tz)>0.2){G.mode='place';PLACE_M.position.set(0,0.075,tz);PLACE_M.visible=true;P.placeOk=0;return;}
 goReady(t);}
-function goReady(t){G.mode='ready';PLACE_M.visible=false;P.ready=t;P.allezPlan=t+rnd(1.5,2.4);P.pr=0;drawPanel(BIG,[{t:'En garde',s:96,b:1,center:1}],'rgba(0,0,0,0)');say('En garde');}
+function goReady(t){G.mode='ready';PLACE_M.visible=false;P.ready=t;P.allezPlan=t+(COACH()?rnd(1.0,1.6):rnd(1.5,2.4));P.pr=0;drawPanel(BIG,[{t:'En garde',s:96,b:1,center:1}],'rgba(0,0,0,0)');say('En garde');}
 function doAllez(t){P.allez=t;P.standY=FEET.standY||(pl?pl.head.y:1.62);P.startZ=pl?pl.head.z:H0;G.mode='phrase';evTxt(t,'Allez !');drawPanel(BIG,[{t:'Allez !',s:110,b:1,c:'#ffd27a',center:1}],'rgba(0,0,0,0)');beep(880,0.18,0.1);say('Allez');}
 function registerHit(who,t,tg){if(P.frozen)return;if(P.first!=null&&t>P.first+LOCK)return;
 if(who==='A'){if(P.hitA!=null)return;P.hitA=t;P.hitATarget=tg;P.aS=P.aArm?P.aAtkT:null;evTxt(t,'Tu touches');hap(0.9,120);beep(1200,0.25,0.06);}
@@ -541,13 +544,15 @@ parades:{name:'Parades',intro:['Thème : laisser B finir, parer sa finale, ripos
 prepa:{name:'Attaque sur préparation',intro:['Thème : partir pendant que B prépare.','Bras plié, petits pas, armé large : il n\'attaque pas encore. Pars à ce moment, bras devant dès le départ. S\'il a déjà lancé sa finale, c\'est trop tard : romps ou pare.'],
  stages:[{name:'Préparation à petits pas, bien visible',plans:['prep'],reps:6},{name:'Petits pas et armés',plans:['prep','arme'],reps:8},{name:'Avec leurres : pièges et vraies attaques',plans:['prep','arme','piege','franche'],reps:10}],
  ok:(r,an,X)=>{if(r.w!=='A')return false;const a=X.E.find(e=>e.who==='A'&&e.type==='atk');const b=X.E.find(e=>e.who==='B'&&e.type==='atk');if(X.plan==='franche'||X.plan==='piege')return true;return a&&(!b||a.t<b.t);}}};
-function lessonStart(id){G.match=null;G.lvl=G.menuSel.lvl;store('lvl',G.lvl);G.lesson={id,def:LESSONS[id],stage:0,rep:0,res:[],line:G.menuSel.line,rts:[],msgs:{}};G.next=()=>lessonNext();G.mode='menu';G.screen='lessonIntro';openMenu();}
+function lessonStart(id){G.match=null;G.lvl=G.menuSel.lvl;store('lvl',G.lvl);G.lesson={mode:G.menuSel.lmode||'guide',id,def:LESSONS[id],stage:0,rep:0,res:[],line:G.menuSel.line,rts:[],msgs:{}};G.next=()=>lessonNext();G.mode='menu';G.screen='lessonIntro';openMenu();}
 function lessonPlan(){const L=G.lesson,S=L.def.stages[L.stage];const plans=S.plans;let plan=plans.length===1?plans[0]:pick(plans);
 const prev=L.res.slice(-2).map(x=>x.plan);if(plans.length>1&&prev.length===2&&prev[0]===plan&&prev[1]===plan)plan=pick(plans.filter(x=>x!==plan));
 let aim=null;if(L.id==='parades'){const ln=L.line;const map={quinte:'head',tierce:'flank',quarte:'chest'};if(ln!=='variee'&&(S.fixed||L.stage<2))aim=map[ln];else if(S.fixed)aim='head';}return{plan,aim};}
-function lessonNext(){const L=G.lesson,S=L.def.stages[L.stage];if(L.rep>=S.reps){G.mode='menu';G.screen='stageEnd';openMenu();return;}const x=lessonPlan();startReady(NOW,x.plan,x.aim);}
+function lessonNext(){const L=G.lesson,S=L.def.stages[L.stage];if(L.rep>=S.reps){G.mode='menu';G.screen='stageEnd';openMenu();return;}const x=lessonPlan();
+ if(L.mode==='guide'){const gap={parades:1.95,prepa:2.6,centre:4.0}[L.id]||4;const pf=cl(FEET.f.z,-6.4+gap,6.5);G.place={pf,bF:pf-gap};}else G.place={pf:2,bF:-2};startReady(NOW,x.plan,x.aim);}
 function lessonAfter(r){const L=G.lesson,an=P.an;const ok=L.def.ok(r,an,P);L.rep++;L.res.push({stage:L.stage,plan:P.plan,ok,rt:an.rt});if(an.rt!=null)L.rts.push(an.rt);if(!ok&&an.msgs[0])L.msgs[an.msgs[0]]=(L.msgs[an.msgs[0]]||0)+1;
 const S=L.def.stages[L.stage];G.resNext=L.rep>=S.reps?'Bilan de l\'étape':'Répétition suivante';
+if(L.mode==='guide'&&L.rep<S.reps){G.autoNextAt=NOW+3.0;}
 showResult({t:(ok?'Réussi':'À refaire')+'  ·  '+L.def.name+', étape '+(L.stage+1)+' · '+L.rep+'/'+S.reps,s:36,b:1,c:ok?'#9be06b':'#ffb36b'});}
 function stageStats(st){const L=G.lesson;const rs=L.res.filter(x=>x.stage===st);const ok=rs.filter(x=>x.ok).length;const rts=rs.map(x=>x.rt).filter(x=>x!=null);return{n:rs.length,ok,rt:rts.length?rts.reduce((a,b)=>a+b,0)/rts.length:null};}
 
@@ -592,10 +597,11 @@ function renderMenu(){const s=G.screen,M=G.menuSel;let spec;
 if(s==='main')spec={lines:[{t:'Sabre VR',s:64,b:1},{t:'Main du sabre : '+(G.side>0?'droite':'gauche')+'. Grip 1 s : recentrer. B ou Y : menu.',s:30,c:'#b9bdc5'}],btns:[B_('go_match','Match',60,250,430,140),B_('go_lessons','Leçons',534,250,430,140),B_('side','Main : '+(G.side>0?'droitier':'gaucher'),60,430,280,110,{small:1}),B_('leg','Jambe : '+(G.legTrack?'manette':'estimée'),372,430,280,110,{small:1}),B_('recenter','Recentrer',684,430,280,110,{small:1}),B_('stats','Progression',60,580,430,110),B_('calib','Vérifier les distances',534,580,430,110,{small:1})]};
 else if(s==='match'){const pk=M.prof||'complet';const pr=['complet','attaquant','defenseur','contre','piegeur','lignard','hasard'];spec={lines:[{t:'Match · niveau, format et profil',s:44,b:1},{t:pk==='hasard'?'Profil tiré au hasard, révélé en fin de match.':PROFILES[pk].d,s:28,c:'#b9bdc5'}],btns:[1,2,3,4,5].map(i=>B_('lvl'+i,'Niveau '+i,60+(i-1)*184,150,164,84,{on:M.lvl===i,small:1})).concat([B_('n5','En 5 touches',60,250,430,80,{on:M.N===5,small:1}),B_('n15','En 15 touches',534,250,430,80,{on:M.N===15,small:1})])
  .concat(pr.map((k,i)=>B_('prof_'+k,k==='hasard'?'Au hasard':PROFILES[k].name,60+(i%3)*305,345+Math.floor(i/3)*84,290,72,{on:pk===k,small:1}))).concat([B_('back','Retour',60,610,300,100),B_('startMatch','Commencer',534,610,430,100,{on:1})])};}
-else if(s==='lessons'){const ids=Object.keys(LESSONS);spec={lines:[{t:'Leçons',s:56,b:1}],btns:ids.map((id,i)=>B_('les_'+id,LESSONS[id].name,60+i*312,130,290,100,{on:M.lesson===id,small:1})).concat([1,2,3,4,5].map(i=>B_('lvl'+i,'Niveau '+i,60+(i-1)*184,260,164,90,{on:M.lvl===i,small:1})))
+else if(s==='lessons'){const ids=Object.keys(LESSONS);spec={lines:[{t:'Leçons',s:56,b:1}],btns:ids.map((id,i)=>B_('les_'+id,id==='prepa'?'Attaque sur prépa':LESSONS[id].name,60+i*312,130,290,100,{on:M.lesson===id,small:1})).concat([1,2,3,4,5].map(i=>B_('lvl'+i,'Niveau '+i,60+(i-1)*184,260,164,90,{on:M.lvl===i,small:1})))
  .concat(M.lesson==='parades'?['variee','quinte','tierce','quarte'].map((l,i)=>B_('line_'+l,l==='variee'?'Lignes variées':l[0].toUpperCase()+l.slice(1),60+i*232,380,212,90,{on:M.line===l,small:1})):[])
- .concat([B_('back','Retour',60,580,300,110),B_('startLesson','Choisir',534,580,430,110,{on:1})])};}
-else if(s==='lessonIntro'){const L=G.lesson,S=L.def.stages[L.stage];spec={lines:[{t:L.def.name+' · étape '+(L.stage+1)+'/3',s:48,b:1},{t:S.name+' ('+S.reps+' répétitions)',s:34,c:'#ffd27a'}].concat(L.stage===0?L.def.intro.map(x=>({t:x,s:31})):[{t:L.def.intro[1],s:31}]),
+ .concat([B_('lm_guide','Guidé : le maître',60,480,430,84,{on:M.lmode!=='libre',small:1}),B_('lm_libre','Libre : adversaire',534,480,430,84,{on:M.lmode==='libre',small:1})])
+ .concat([B_('back','Retour',60,600,300,100),B_('startLesson','Choisir',534,600,430,100,{on:1})])};}
+else if(s==='lessonIntro'){const L=G.lesson,S=L.def.stages[L.stage];spec={lines:[{t:L.def.name+' · étape '+(L.stage+1)+'/3'+(L.mode==='guide'?' · guidé':' · libre'),s:46,b:1},{t:L.mode==='guide'?'Le maître travaille pour toi : il se place à la bonne distance, fait des actions nettes et ne cherche pas à gagner. Les répétitions s\'enchaînent seules.':'Travail libre : il réagit et cherche à gagner, comme en match.',s:28,c:'#8fd3ff'},{t:S.name+' ('+S.reps+' répétitions)',s:34,c:'#ffd27a'}].concat(L.stage===0?L.def.intro.map(x=>({t:x,s:31})):[{t:L.def.intro[1],s:31}]),
  btns:[B_('demo','Démonstration',60,600,300,110),B_('startStage','Commencer',380,600,300,110,{on:1}),B_('toMain','Menu',700,600,264,110)]};}
 else if(s==='stageEnd'){const L=G.lesson,st=stageStats(L.stage);const top=Object.keys(L.msgs).sort((a,b)=>L.msgs[b]-L.msgs[a])[0];const last=L.stage>=2;
  spec={lines:[{t:'Bilan de l\'étape '+(L.stage+1),s:52,b:1},{t:'Réussites : '+st.ok+' / '+st.n+(st.rt!=null?'   ·   réaction moyenne : '+st.rt.toFixed(2)+' s':''),s:38},{t:st.ok/st.n>=0.7?'Bon travail.':st.ok/st.n>=0.4?'C\'est en place, mais pas encore régulier.':'À retravailler avant de passer à la suite.',s:34,c:'#ffd27a'}].concat(top?[{t:'Correction la plus fréquente : '+top,s:30,c:'#b9bdc5'}]:[]),
@@ -611,7 +617,7 @@ drawUI(MENU,spec);}
 function onButton(id){audioInit();const M=G.menuSel,s=G.screen;beep(1500,0.03,0.04);
 if(id==='go_match'){G.screen='match';}else if(id==='go_lessons'){G.screen='lessons';}else if(id==='side'){G.side=-G.side;store('side',G.side);}
 else if(id==='recenter'){wantRecenter=true;if(G.screen==='pause'){}}else if(id==='stats'){G.screen='stats';}
-else if(id.startsWith('lvl')){M.lvl=+id.slice(3);}else if(id.startsWith('prof_'))M.prof=id.slice(5);else if(id==='n5')M.N=5;else if(id==='n15')M.N=15;else if(id.startsWith('les_'))M.lesson=id.slice(4);else if(id.startsWith('line_'))M.line=id.slice(5);
+else if(id.startsWith('lvl')){M.lvl=+id.slice(3);}else if(id.startsWith('prof_'))M.prof=id.slice(5);else if(id==='n5')M.N=5;else if(id==='n15')M.N=15;else if(id.startsWith('les_'))M.lesson=id.slice(4);else if(id==='lm_guide')M.lmode='guide';else if(id==='lm_libre')M.lmode='libre';else if(id.startsWith('line_'))M.line=id.slice(5);
 else if(id==='back'){if(G.screen==='calib'){TICKS.visible=false;G.mode='menu';}G.screen='main';}
 else if(id==='leg'){G.legTrack=!G.legTrack;store('leg',G.legTrack);}
 else if(id==='calib'){G.screen='calib';G.mode='calib';resetOpp();P=null;TICKS.visible=true;OPPG.visible=true;}else if(id==='startMatch'){matchStart();return;}else if(id==='startLesson'){lessonStart(M.lesson);return;}
@@ -622,13 +628,14 @@ else if(id==='nextStage'){G.lesson.stage++;G.lesson.rep=0;G.lesson.msgs={};G.scr
 else if(id==='lessonEnd'){const L=G.lesson;const ok=L.res.filter(x=>x.ok).length;const st=G.stats;st.lessons=st.lessons||[];st.lessons.push({d:Date.now(),name:L.def.name,lvl:G.lvl,ok,n:L.res.length});store('stats',st);G.screen='lessonEnd';}
 else if(id==='redoLesson'){lessonStart(G.lesson.id);return;}else if(id==='rematch'){matchStart();return;}
 else if(id==='toMain'){toMain();return;}else if(id==='resume'){resume();return;}
-else if(id==='rp_play'){G.replay.play=!G.replay.play;drawRes();return;}else if(id==='rp_back'){G.rT=-1e9;G.replay.play=true;drawRes();return;}
+else if(id.startsWith('rp_'))G.autoNextAt=null;
+if(id==='rp_play'){G.replay.play=!G.replay.play;drawRes();return;}else if(id==='rp_back'){G.rT=-1e9;G.replay.play=true;drawRes();return;}
 else if(id==='rp_speed'){G.replay.speed=G.replay.speed===0.35?0.15:G.replay.speed===0.15?1:0.35;drawRes();return;}
 else if(id==='rp_view'){G.replay.view=G.replay.view==='side'?'front':'side';setView();drawRes();return;}
 else if(id==='next'){doNext();return;}
 renderMenu();}
 function toMain(){G.match=null;G.lesson=null;G.mode='menu';G.screen='main';P=null;resetOpp();RP.visible=false;RLAB.mesh.visible=false;OPPG.visible=true;showUI(RES,false);drawPanel(BIG,[]);openMenu();}
-function doNext(){if(G.mode==='demo'){G.mode='menu';RP.visible=false;RLAB.mesh.visible=false;OPPG.visible=true;showUI(RES,false);G.screen='lessonIntro';if(G.resNext==='Commencer l\'étape'){G.lesson.rep=0;lessonNext();}else openMenu();return;}
+function doNext(){G.autoNextAt=null;if(G.mode==='demo'){G.mode='menu';RP.visible=false;RLAB.mesh.visible=false;OPPG.visible=true;showUI(RES,false);G.screen='lessonIntro';if(G.resNext==='Commencer l\'étape'){G.lesson.rep=0;lessonNext();}else openMenu();return;}
 if(G.mode==='result'){if(G.next)G.next();else{G.mode='menu';openMenu();}}}
 function openPause(){if(G.mode==='menu'){if(G.screen!=='pause'){G.prevScreen=G.screen;G.resumeTo='screen';G.screen='pause';openMenu();}return;}
 if(G.mode==='phrase'||G.mode==='ready'){P=null;resetOpp();drawPanel(BIG,[]);G.resumeTo=(G.match||G.lesson)?'next':'main';}else if(G.mode==='result'||G.mode==='demo'){G.resumeTo=G.mode;showUI(RES,false);}else G.resumeTo='main';
@@ -761,7 +768,7 @@ if(G.mode==='phrase'&&P.allez&&t>P.allez+0.7&&BIG.key.indexOf('Allez')>=0)drawPa
 if(G.recT&&t>G.recT+1.2){G.recT=null;if(BIG.key.indexOf('Recentr')>=0)drawPanel(BIG,[]);}
 const onA=P&&P.hitA!=null&&G.mode!=='ready',onB=P&&P.hitB!=null&&G.mode!=='ready';
 lampA.material.color.setHex(onA?0xff3b38:0x4a2020);lampA.material.emissive.setHex(onA?0xaa1010:0);lampB.material.color.setHex(onB?0x7fe04a:0x203a18);lampB.material.emissive.setHex(onB?0x2a8a10:0);
-if(G.mode==='result')replayTick(t,dt,P);if(G.mode==='demo')replayTick(t,dt,G.demoP);
+if(G.mode==='result')replayTick(t,dt,P);if(G.mode==='result'&&G.autoNextAt&&t>G.autoNextAt){G.autoNextAt=null;doNext();}if(G.mode==='demo')replayTick(t,dt,G.demoP);
 drawPanel(INFO,G.mode==='menu'||G.mode==='demo'||G.mode==='calib'?[]:infoLines());
 if(G.mode==='calib'){G.calT=(G.calT||0)+dt;if(G.calT>0.15){G.calT=0;renderMenu();}}}
 function infoLines(){if(G.match){const M=G.match;return[{t:'Match · niveau '+G.lvl,s:40,b:1},{t:'Toi '+M.a+' – '+M.b+' B   (en '+M.N+')',s:44}];}
