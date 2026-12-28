@@ -49,6 +49,7 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 const sm=k=>k<=0?0:k>=1?1:k*k*k*(k*(k*6-15)+10),eo=k=>k<=0?0:k>=1?1:1-Math.pow(1-k,3),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 let RNG=Math.random;const rnd=(a,b)=>a+RNG()*(b-a),pick=a=>a[Math.floor(RNG()*a.length)];
 function wpick(w){let s=0;for(const k in w)s+=Math.max(0,w[k]);let r=RNG()*s;for(const k in w){r-=Math.max(0,w[k]);if(r<=0)return k;}return Object.keys(w)[0];}
+function segSegP(p1,q1,p2,q2){let best={d:9,s:0,u:0};for(let i=0;i<=16;i++){const s=i/16,pt=p1.clone().lerp(q1,s);const d2=q2.clone().sub(p2),L=d2.lengthSq();const u=L>1e-9?cl(pt.clone().sub(p2).dot(d2)/L,0,1):0;const d=pt.distanceTo(p2.clone().addScaledVector(d2,u));if(d<best.d)best={d,s,u};}return best;}
 function segSeg(p1,q1,p2,q2){const d1=q1.clone().sub(p1),d2=q2.clone().sub(p2),r=p1.clone().sub(p2);const a=d1.dot(d1),e=d2.dot(d2),f=d2.dot(r);let s,t;
 if(a<1e-9&&e<1e-9)return p1.distanceTo(p2);if(a<1e-9){s=0;t=cl(f/e,0,1);}else{const c=d1.dot(r);if(e<1e-9){t=0;s=cl(-c/a,0,1);}else{const b=d1.dot(d2),den=a*e-b*b;s=den!==0?cl((b*f-c*e)/den,0,1):0;t=(b*s+f)/e;if(t<0){t=0;s=cl(-c/a,0,1);}else if(t>1){t=1;s=cl((b-c)/a,0,1);}}}
 return p1.clone().addScaledVector(d1,s).distanceTo(p2.clone().addScaledVector(d2,t));}
@@ -115,7 +116,7 @@ const hl=sk.Pv.clone().add(V(0.17*X*S,0.07*S,-0.2*S)),eL=ik(sk.shL,hl,0.3*S,0.28
 function buildMe(par,m){m=m||LAMEA;return{head:mkBall(par,0.125,m===GHOST?GHOST:DARK),torso:mkLimb(par,0.17,0.14,1,m),pel:mkBall(par,0.13,m===GHOST?GHOST:WH),thR:mkLimb(par,0.085,0.065,0.45,m===GHOST?GHOST:WH),thL:mkLimb(par,0.085,0.065,0.45,m===GHOST?GHOST:WH),shR:mkLimb(par,0.06,0.045,0.45,m===GHOST?GHOST:WH),shL:mkLimb(par,0.06,0.045,0.45,m===GHOST?GHOST:WH),
 ua:mkLimb(par,0.05,0.042,0.3,m),fa:mkLimb(par,0.042,0.035,0.28,m),h:mkBall(par,0.045,m===GHOST?GHOST:GLOVE),soR:mkBall(par,0.06,m===GHOST?GHOST:SHOE),soL:mkBall(par,0.06,m===GHOST?GHOST:SHOE),guard:(()=>{const g=new THREE.Mesh(guardGeo,m===GHOST?GHOST:STEEL);par.add(g);return g;})(),blade:mkLimb(par,0.007,0.004,0.88,m===GHOST?GHOST:STEEL)};}
 function poseMe(M,head,hand,tip,side,standY,ff,fb){const lg=cl((standY-head.y)/0.24,0,1);const Pv=V(head.x*0.5,Math.max(0.5,head.y-0.78),head.z+0.05);const N=V(head.x*0.7,head.y-0.22,head.z+0.02);
-const fF=ff?V(ff.x,0.11,ff.z):V(0.08*side,0.11,head.z-0.35-0.75*lg),fB=fb?V(fb.x,0.11,fb.z):V(-0.13*side,0.11,head.z+0.35);
+const fF=ff?V(ff.x,0.11+Math.max(0,(ff.y||0.02)-0.02),ff.z):V(0.08*side,0.11,head.z-0.35-0.75*lg),fB=fb?V(fb.x,0.11+Math.max(0,(fb.y||0.02)-0.02),fb.z):V(-0.13*side,0.11,head.z+0.35);
 const hF=Pv.clone().add(V(0.05*side,0,-0.09)),hB=Pv.clone().add(V(-0.07*side,0,0.08));const kF=ik(hF,fF,0.45,0.45,V(0.2*side,0,-1)),kB=ik(hB,fB,0.45,0.45,V(-0.7*side,0,-0.7));
 M.pel.position.copy(Pv);place(M.thR,hF,kF);place(M.shR,kF,fF);place(M.thL,hB,kB);place(M.shL,kB,fB);M.soR.position.copy(fF);M.soL.position.copy(fB);
 place(M.torso,Pv,N);M.torso.m.scale.z=0.68;M.head.position.copy(head);
@@ -240,7 +241,7 @@ if(opp.pp>0.01){const pz=PARRY_B[opp.pl];hand.lerp(shR.clone().add(mx(pz.h).mult
 bladeFx(hand,dir,shR);
 
 if(opp.dr>0.01){hand.add(V(0.02*X,-0.15,0.03).multiplyScalar(opp.dr*S));dir.lerp(V(0.25*X,-0.35,1).normalize(),opp.dr*0.7).normalize();}
-if(opp.df>0.01){hand.add(V(-0.28*X,0.14,-0.05).multiplyScalar(opp.df*S));dir.lerp(V(-X,0.35,0.25).normalize(),opp.df).normalize();}
+if(opp.df>0.01){if(opp.dfDir){const k=opp.df/Math.max(0.05,opp.dfMax||1);hand.addScaledVector(opp.dfH,k*S);dir.lerp(opp.dfDir,Math.min(1,k)).normalize();}else{hand.add(V(-0.28*X,0.14,-0.05).multiplyScalar(opp.df*S));dir.lerp(V(-X,0.35,0.25).normalize(),opp.df).normalize();}}
 let tip=hand.clone().addScaledVector(dir,REACH),reached=false;const toT=tgt.clone().sub(hand);
 if(opp.e>0.7&&opp.df<0.2&&opp.pp<0.3&&opp.a<0.3&&opp.mouA<0.3&&toT.length()<REACH&&dir.angleTo(toT)<0.5){tip=tgt.clone();reached=true;}return{hand,dir,tip,reached};}
 
@@ -402,7 +403,7 @@ case 'retreat':opp.eT=0.1;opp.lowT=1;{const aDone=P&&(!P.aArm||(P.aLandT!=null&&
  if(aDone&&P.aEverAtk){bAttack(t,pick(['head','chest']),'attaque');evTxt(t,'B attaque ton attaque ratée');if(dist<=2.25)bLunge(t);}
  else if(!busy(t)&&opp.steps<3){if(G.lvl>=3&&RNG()<0.3)hopB(t,-0.45,0.24);else stepB(t,-0.5,0.26);opp.steps++;}else if(!busy(t)&&opp.steps>=3&&!P.aArm){opp.ph='guard2';}}break;
 case 'parry':opp.ppT=1;if(opp.followAt&&t>=opp.followAt){opp.followAt=null;if(RNG()<(opp.follow||0)){const nl=predictLine(sk,p);if(nl!==opp.pl){opp.pl=nl;evTxt(t,'Il suit ta feinte en '+nl);}}}if(G.lvl>=3&&P&&P.aArm&&dist<2.8)opp.until=Math.max(opp.until,t+0.15);if(t>opp.until||(P&&!P.aArm&&t>opp.until-0.8)){opp.ppT=0;opp.ph='guard2';}break;
-case 'parried':opp.dfT=1;if(COACH()&&!opp.coachHold){opp.coachHold=true;opp.until=t+0.9;}if(t>opp.until){opp.dfT=0;if(P&&!P.ripA&&!P.bRemised&&RNG()<lp.remiseB&&dist<2.3){P.bRemised=true;}if(P&&!P.ripA&&P.bRemised===true&&!P.bRemDone&&dist<2.3){P.bRemDone=true;bAttack(t,opp.aim,'remise');opp.eT=1;opp.k=14;opp.ph='counter';opp.until=t+0.5;evTxt(t,'B remet');}else bRecover(t,0.4);}break;
+case 'parried':opp.dfT=opp.dfMax!=null?opp.dfMax:1;if(COACH()&&!opp.coachHold){opp.coachHold=true;opp.until=t+0.9;}if(t>opp.until){opp.dfT=0;if(P&&!P.ripA&&!P.bRemised&&RNG()<lp.remiseB&&dist<2.3){P.bRemised=true;}if(P&&!P.ripA&&P.bRemised===true&&!P.bRemDone&&dist<2.3){P.bRemDone=true;bAttack(t,opp.aim,'remise');opp.eT=1;opp.k=14;opp.ph='counter';opp.until=t+0.5;evTxt(t,'B remet');}else bRecover(t,0.4);}break;
 case 'riposteWait':opp.ppT=1;if(t>=opp.ripAt){opp.ppT=0;opp.atk=false;bAttack(t,pick(['head','chest']),'riposte');opp.eT=1;opp.k=16;evTxt(t,'B riposte');if(dist>1.75)bLunge(t);else{opp.ph='counter';opp.until=t+0.5;}}break;
 case 'counter':if(t>opp.until){bEnd(t);opp.eT=0.12;opp.k=6;opp.ph='guard2';}break;
 case 'lineGo':{opp.eT=0.25;opp.k=8;if(lineAbort(t,lp))break;if(!P||!(P.aLigne||(P.aArm&&P.aFinalT==null))){opp.ph='guard2';opp.vsLigne=false;break;}
@@ -1218,13 +1219,50 @@ const qPitch=new THREE.Quaternion();let lastT=null;
 function mkPl(head,yaw,hand,dir,foot){const right=V(Math.cos(yaw),0,-Math.sin(yaw));return{head,yaw,right,hand,dir,tip:hand.clone().addScaledVector(dir,REACH),torsoZ:head.z+0.05,foot:foot||null};}
 // modèle d'appuis : pied avant et pied arrière estimés à partir de la tête (ou mesurés si la manette est sur la jambe)
 const FEET={f:V(0.08,0.02,H0-0.3),b:V(-0.13,0.02,H0+0.35),standY:1.62,act:'garde',lastAct:'garde',actT:0};
-function updateFeet(p,dt,t){const s=G.side;const drop=cl((FEET.standY-p.head.y)/0.26,0,1);
- if(G.mode!=='phrase'&&drop<0.1)FEET.standY+=(p.head.y-FEET.standY)*Math.min(1,dt*0.5);
- const vz=(p.head.z-(FEET.pz==null?p.head.z:FEET.pz))/Math.max(dt,1e-3);FEET.pz=p.head.z;FEET.vz=FEET.vz==null?vz:FEET.vz+(vz-FEET.vz)*Math.min(1,dt*12);
- let fz;if(p.foot){fz=p.foot.z;FEET.f.set(p.foot.x,0.02,fz);}else{fz=p.head.z-0.3-0.8*drop;FEET.f.z+=(fz-FEET.f.z)*Math.min(1,dt*(drop>0.2?14:9));FEET.f.x=p.head.x+0.08*s;}
- const bz=p.head.z+0.35-0.05*drop;FEET.b.z+=(bz-FEET.b.z)*Math.min(1,dt*7);FEET.b.x=p.head.x-0.13*s;
- let act='garde';const sep=FEET.b.z-FEET.f.z;if(drop>0.35||sep>1.25)act='fente';else if(FEET.vz<-0.5)act='pas avant';else if(FEET.vz>0.5)act='pas arrière';
- if(act!==FEET.act){FEET.lastAct=FEET.act;FEET.act=act;FEET.actT=t;if(G.mode==='phrase'&&P&&!P.frozen&&act!=='garde')evTxt(t,act==='fente'?'Tu fends':act==='pas avant'?'Tu avances':'Tu romps');if(act==='fente'&&G.mode==='phrase'&&P&&P.aFinalT==null&&P.aArm)P.aFinalT=t;}}
+// ---- jambes du tireur : estimées par pas (marche, retraite, fente, retour en garde) à partir du casque ----
+const FS={mode:'garde',f:{mv:false},b:{mv:false},lz0:0,lhz:0,lk:0,lkMax:0,low:0};
+function footStep(o,F,to,t,dur,lift){if(o===FS.f)FS.nf=(FS.nf||0)+1;else FS.nb=(FS.nb||0)+1;o.mv=true;o.t0=t;o.from=F.z;o.to=to;o.dur=dur;o.lift=lift;o.pu=FS.pu||null;}
+function footRun(o,F,t,target,follow){if(!o.mv){F.y=0.02;return;}if(follow&&(FS.pu==null||FS.pu===o.pu)){o.to+=(target-o.to)*0.35;const el=t-o.t0;if(o.pu&&FS.pu===o.pu&&el<0.55&&el>o.dur*0.6){o.dur=Math.min(0.6,el+0.1);o.lift=Math.min(0.08,o.lift+0.0015);}}const k=cl((t-o.t0)/o.dur,0,1),e=k*k*(3-2*k);F.z=o.from+(o.to-o.from)*e;F.y=0.02+o.lift*Math.sin(Math.PI*k);if(k>=1){o.mv=false;F.y=0.02;if(o===FS.f&&o.to<o.from-0.05){FEET.stepLen=o.from-o.to;FEET.stepEnd=t;}}}
+function updateFeet(p,dt,t){const H=p.hc||p.head;const s=G.side;const drop=cl((FEET.standY-H.y)/0.26,0,1);
+ if(G.mode!=='phrase'&&drop<0.1&&FS.mode==='garde')FEET.standY+=(H.y-FEET.standY)*Math.min(1,dt*0.5);
+ const vz=(H.z-(FEET.pz==null?H.z:FEET.pz))/Math.max(dt,1e-3);FEET.pz=H.z;FEET.vz=FEET.vz==null?vz:FEET.vz+(vz-FEET.vz)*Math.min(1,dt*12);FEET.vq=FEET.vq==null?vz:FEET.vq+(vz-FEET.vq)*Math.min(1,dt*45);
+ {const q=FEET.vq,PU=FS.pu,qa=Math.abs(q),rising=qa>(FS.qPrev||0)+0.004;FS.qPrev=qa;if(!PU){if(qa>0.13&&rising&&FS.mode==='garde'){FS.pu={dir:q<0?-1:1,z0:H.z,t0:t,pk:Math.abs(q),low:0,n:(FS.lastPuEnd!=null&&t-FS.lastPuEnd<0.35&&FS.lastPuDir===(q<0?-1:1))?(FS.puN||1)+1:1};FS.puN=FS.pu.n;}}
+  else{const sp=q*PU.dir;PU.pk=Math.max(PU.pk,sp);if(sp<Math.max(0.07,0.55*PU.pk)&&t-PU.t0>0.06)PU.low+=dt;else PU.low=0;
+   if(PU.low>0.014||sp<-0.1||FS.mode!=='garde'){const len=Math.abs(H.z-PU.z0);FS.pu=null;FS.lastPuEnd=t;FS.lastPuDir=PU.dir;for(const o of [FS.f,FS.b])if(o.mv&&o.pu===PU){const el=t-o.t0;o.dur=Math.max(Math.min(o.dur,el+0.12),el+0.05);}
+    if(len>=0.035&&FS.mode==='garde'){FEET.lastPulse={t,len,dir:PU.dir,n:PU.n};if(G.mode==='phrase'&&P&&!P.frozen&&!G.legTrack&&!(PU.dir<0&&len>0.58)){evTxt(t,(PU.dir<0?(len<0.2?'Petit pas avant':'Marche'):(len<0.2?'Petit pas arrière':'Retraite'))+' ('+Math.round(len*100)+' cm)'+(PU.n>1?' · '+PU.n+'e pas enchaîné':''));}}}}}
+ let act='garde';
+ if(p.foot){FEET.f.set(p.foot.x,0.02,p.foot.z);const bz=H.z+0.35-0.05*drop;FEET.b.z+=(bz-FEET.b.z)*Math.min(1,dt*7);FEET.b.x=H.x-0.13*s;FS.mode='garde';
+  const sep=FEET.b.z-FEET.f.z;if(drop>0.35||sep>1.25)act='fente';else if(FEET.vz<-0.5)act='pas avant';else if(FEET.vz>0.5)act='pas arrière';}
+ else{const F=FEET.f,B=FEET.b,tf=H.z-0.30,tb=H.z+0.35;F.x=H.x+0.08*s;B.x=H.x-0.13*s;
+  if(FEET.init==null||Math.abs(F.z-tf)>2.5){FEET.init=1;F.z=tf;B.z=tb;FS.f.mv=FS.b.mv=false;FS.mode='garde';}
+  if(FS.mode==='garde'){
+   // départ de fente : forte descente, ou grande avancée rapide avec début de descente
+   if(drop>0.3||(FEET.vz<-1.3&&drop>0.1)){FS.mode='fente';FS.lz0=F.z;FS.lhz=H.z+(FEET.vz*0.06);FS.lk=0;FS.lkMax=0;FS.f.mv=false;FS.b.mv=false;B.y=0.02;}
+   else{const ef=tf-F.z,eb=tb-B.z,fwd=FEET.vz<-0.15||ef<-0.09,back=FEET.vz>0.15||eb>0.09,lead=cl(FEET.vz*0.05,-0.06,0.06);
+    const dur=d=>cl(0.15+0.22*Math.abs(d),0.17,0.34),lift=d=>cl(0.025+0.07*Math.abs(d),0.03,0.07);
+    const PU=FS.pu;
+    // un à-coup du casque = un pas : en marche le pied avant part, le pied arrière suit ; en retraite l'inverse
+    if(PU&&PU!==FS.lastPuStep){FS.lastPuStep=PU;
+     if(FS.bWait&&tb-B.z<-0.01)footStep(FS.b,B,tb,t,0.13,0.025);if(FS.fWait&&tf-F.z>0.01)footStep(FS.f,F,tf,t,0.13,0.03);FS.bWait=FS.fWait=null;
+     if(PU.dir<0){footStep(FS.f,F,tf+lead,t,0.16,0.035);FS.bWait=PU;}else{footStep(FS.b,B,tb+lead,t,0.16,0.03);FS.fWait=PU;}}
+    if(FS.bWait&&(!FS.f.mv||(t-FS.f.t0)>FS.f.dur*0.45)){const w=FS.bWait;FS.bWait=null;if(tb-B.z<-0.01||FS.b.mv){footStep(FS.b,B,tb+lead,t,0.16,0.028);FS.b.pu=w;}}
+    if(FS.fWait&&(!FS.b.mv||(t-FS.b.t0)>FS.b.dur*0.45)){const w=FS.fWait;FS.fWait=null;if(tf-F.z>0.01||FS.f.mv){footStep(FS.f,F,tf+lead,t,0.16,0.035);FS.f.pu=w;}}
+    // immobile : on recale doucement un pied resté loin de la garde
+    if(!PU&&!FS.bWait&&!FS.fWait){if(!FS.f.mv&&!FS.b.mv&&Math.abs(ef)>0.1)footStep(FS.f,F,tf,t,dur(ef),lift(ef));else if(!FS.f.mv&&!FS.b.mv&&Math.abs(eb)>0.1)footStep(FS.b,B,tb,t,dur(eb),lift(eb)*0.8);}
+    footRun(FS.f,F,t,tf+lead,true);footRun(FS.b,B,t,tb+lead,true);
+    if(FS.f.mv||FS.b.mv)act=(FS.f.mv?FS.f.to<FS.f.from:FS.b.to<FS.b.from)?'pas avant':'pas arrière';}}
+  if(FS.mode==='fente'){ // le pied arrière reste planté, le pied avant part loin devant et se pose
+   const adv=Math.max(0,FS.lhz-H.z),k=cl(Math.max((drop-0.1)/0.65,adv/0.5),0,1);
+   if(k>FS.lkMax){FS.lkMax=k;const fz=Math.max(B.z-1.6,Math.min(FS.lz0,H.z-0.30-0.55*k));F.z+=(fz-F.z)*Math.min(1,dt*22);F.y=0.02+0.075*Math.sin(Math.PI*Math.min(1,k*1.05));}
+   else F.y+=(0.02-F.y)*Math.min(1,dt*20);
+   act='fente';FS.low=drop<0.16?FS.low+dt:0;
+   // retour en garde : le casque se relève et recule, ou se relève et reste (on ramène le pied arrière)
+   if((drop<0.2&&FEET.vz>0.35)||FS.low>0.35||adv<-0.05){F.y=0.02;const hz=H.z;
+    if(hz-F.z<0.42){FS.mode='garde';footStep(FS.b,B,hz+0.35,t,0.3,0.05);} // remise en garde vers l'avant
+    else{FS.mode='retour';footStep(FS.f,F,hz-0.30,t,0.28,0.06);}}}
+  else if(FS.mode==='retour'){footRun(FS.f,F,t,H.z-0.30,true);act='pas arrière';if(!FS.f.mv)FS.mode='garde';}
+ }
+ if(act!==FEET.act){FEET.lastAct=FEET.act;FEET.act=act;FEET.actT=t;if(G.mode==='phrase'&&P&&!P.frozen&&act!=='garde'&&(act==='fente'||G.legTrack))evTxt(t,act==='fente'?'Tu fends':act==='pas avant'?'Tu avances':'Tu romps');if(act==='fente'&&G.mode==='phrase'&&P&&P.aFinalT==null&&P.aArm)P.aFinalT=t;}}
 const FOOTM=[0,1].map(i=>{const m=new THREE.Mesh(new THREE.CircleGeometry(0.07,16),new THREE.MeshBasicMaterial({color:i?0x8fd3ff:0xffd27a,transparent:true,opacity:0.55}));m.rotation.x=-Math.PI/2;m.scale.set(1,2,1);WORLD.add(m);return m;});
 function getPlayer(t,dt,frame){
 if(!G.sim&&R.xr.isPresenting&&frame){const ref=R.xr.getReferenceSpace();const pose=frame.getViewerPose(ref);if(!pose)return null;const p=pose.transform.position,o=pose.transform.orientation;
@@ -1243,7 +1281,10 @@ if(!G.sim&&R.xr.isPresenting&&frame){const ref=R.xr.getReferenceSpace();const po
  WORLD.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(WORLD.matrixWorld).invert();const qInv=WORLD.quaternion.clone().invert();
  const head=headW.clone().applyMatrix4(inv),hand=handW.clone().applyMatrix4(inv),dir=dirW.clone().applyQuaternion(qInv).normalize();const qL=qInv.clone().multiply(qW);const f=V(0,0,-1).applyQuaternion(qL);
  let foot=null;if(footL){foot=footL.applyMatrix4(inv);foot.y=0.02;foot.z-=0.12;}
- return mkPl(head,Math.atan2(-f.x,-f.z),hand,dir,foot);}
+ const pl_=mkPl(head,Math.atan2(-f.x,-f.z),hand,dir,foot);
+ // point « cou » : on retire le mouvement dû à la seule rotation de la tête (pivot ~11 cm sous et 9 cm derrière les yeux)
+ {const NO=V(0,-0.11,0.09);pl_.hc=head.clone().add(NO.clone().applyQuaternion(qL)).sub(NO);}
+ return pl_;}
 const s=simPose(t,dt);const p=mkPl(s.head,s.yaw||0,s.hand,s.dir);if(!G.sim){CAM.position.copy(p.head);CAM.lookAt(p.head.clone().add(V(0,-0.3,-1.5)));CAM.updateMatrixWorld();mouseRayNow();updateRays(null,null);}return p;}
 
 function tick(t,dt,frame){NOW=t;for(let i=TQ.length-1;i>=0;i--)if(t>=TQ[i].t){const f=TQ[i].fn;TQ.splice(i,1);f();}
@@ -1262,7 +1303,8 @@ if(inPh){const sh=shoulderOf(p),ext=p.hand.distanceTo(sh);const oppChest=sk.N.cl
   if(!P.aArm)P.aStopped=false;}
  if(P.aArm&&vz<-1.2&&P.aFinalT==null&&(FEET.standY-p.head.y)>0.05){P.aFinalT=t;}if(P.aFinalT!=null&&P.aLandT==null&&vz>-0.3&&t-P.aFinalT>0.12)P.aLandT=t;
  if(!P.aArm&&vz<-0.35&&ext<0.4){P.aPrepT=t;}
- if(vz<-0.35&&P.stZ0==null){P.stZ0=p.head.z;P.stT0=t;}else if(P.stZ0!=null&&vz>-0.1){const len=P.stZ0-p.head.z;if(len>0.58&&!(P.aFinalT!=null&&P.aFinalT>=P.stT0-0.05)){P.bigStepT=t;P.bigStepL=len;evTxt(t,'Grande marche ('+Math.round(len*100)+' cm)');}P.stZ0=null;}
+ if(!G.legTrack&&!p.foot){if(FEET.stepEnd!=null&&FEET.stepEnd!==P.stSeen&&FS.mode==='garde'){P.stSeen=FEET.stepEnd;const len=FEET.stepLen;if(len>0.58&&!(P.aFinalT!=null&&P.aFinalT>=t-0.6)){P.bigStepT=t;P.bigStepL=len;evTxt(t,'Grande marche ('+Math.round(len*100)+' cm)');}}}
+ else if(vz<-0.35&&P.stZ0==null){P.stZ0=p.head.z;P.stT0=t;}else if(P.stZ0!=null&&vz>-0.1){const len=P.stZ0-p.head.z;if(len>0.58&&!(P.aFinalT!=null&&P.aFinalT>=P.stT0-0.05)){P.bigStepT=t;P.bigStepL=len;evTxt(t,'Grande marche ('+Math.round(len*100)+' cm)');}P.stZ0=null;}
  if(vz>0.45&&P.respT==null&&P.cueT!=null&&t>P.cueT){P.respT=t;P.respKind='retreat';}
  P.maxBack=Math.max(P.maxBack||0,p.head.z-(P.startZ||H0));
  const pz=classifyParry(p);if(pz&&pz!==P.lastPz){P.pzT=t;if(P.respT==null&&P.cueT!=null&&t>P.cueT){P.respT=t;P.respKind='parry';}}P.lastPz=pz;P.pz=pz;
@@ -1276,12 +1318,18 @@ if(inPh){
  // fer contre fer
  const pa=p.hand.clone().addScaledVector(p.dir,GUARD),pb=p.tip,oa=arm.hand.clone().addScaledVector(arm.dir,GUARD),ob=arm.tip;const ppa=plPrev.hand.clone().addScaledVector(plPrev.dir,GUARD),ppb=plPrev.tip;let fer=false;
  for(let i=0;i<=6&&!fer;i++){const k=i/6;if(segSeg(ppa.clone().lerp(pa,k),ppb.clone().lerp(pb,k),oa,ob)<(opp.ph==='beatB'?0.1:0.04))fer=true;}
- if(fer&&t-P.lastFer>0.3){P.lastFer=t;hap(0.5,40);clank();sparks(pa.clone().lerp(pb,0.72),10);
+ let CI=null;if(fer){const c=segSegP(pa,pb,oa,ob);const now=pa.clone().lerp(pb,c.s),prv=ppa.clone().lerp(ppb,c.s);const v=now.clone().sub(prv).divideScalar(Math.max(dt,1e-3));const ub=ob.clone().sub(oa).normalize();const vp=v.clone().sub(ub.clone().multiplyScalar(v.dot(ub)));CI={sA:c.s,sB:c.u,pw:vp.length(),vp,pt:now,push:oa.clone().lerp(ob,c.u).sub(now)};}
+ if(fer&&t-P.lastFer>0.3&&CI&&CI.pw<0.45&&!oppHitActive()&&!(opp.ba&&opp.ba.type==='cherchefer')&&opp.ph!=='beatB'&&opp.ph!=='parry'){if(t-(P.lastTouch||0)>0.12){P.lastTouch=t;hap(0.15,15);kickOpp(CI.vp.lengthSq()>1e-6?CI.vp:CI.push,0.06+0.1*CI.pw,0.18);if(!P.touchMsg){P.touchMsg=1;evTxt(t,'Tu effleures sa lame : sans effet');}}}
+ else if(fer&&t-P.lastFer>0.3){P.lastFer=t;hap(0.5,40);clank();sparks(CI?CI.pt:pa.clone().lerp(pb,0.72),10);
   if(opp.ba&&opp.ba.type==='cherchefer'&&!opp.atk&&opp.ctx==='def'){E('beat','B');opp.ba=null;if(P.aLigne){P.aArm=false;P.aLigne=false;}evTxt(t,'B trouve ton fer');if(G.lvl>=3&&RNG()<0.25+0.1*G.lvl){setTimeout0(()=>{if(G.mode==='phrase'&&P&&!P.frozen&&!opp.atk){bAttack(NOW,pick(['chest','head']));evTxt(NOW,'B enchaîne après son battement');const d=pl.torsoZ-LIVE.sk.Pv.z;if(d<=2.3)bLunge(NOW);}},0.04);}}
   else if(opp.ph==='beatB'){E('beat','B');P.aArm=false;P.aLigne=false;opp.vsLigne=false;P.noLigneUntil=t+1.2;P.aBlock=t+0.4;opp.resp=null;opp.beatGoUntil=t+1.2;evTxt(t,'B bat ton fer');opp.ph='guard2';setTimeout0(()=>{if(G.mode==='phrase'&&P&&!P.frozen){bAttack(NOW,pick(['chest','head','flank']));const d2=pl.torsoZ-LIVE.sk.Pv.z;opp.eT=0.9;opp.k=16;if(d2<2.35)bLunge(NOW);else if(d2<3.0){hopB(NOW,Math.min(0.5,d2-2.15),0.2);opp.ph='balestra';opp.until=NOW+0.2*LP().spd;}evTxt(NOW,'B attaque après son battement');}},0.05);}
-  else if(opp.ph==='ligne'){E('beat','A');P.beatBy='A';P.beatT=t;evTxt(t,'Tu bats sa lame');opp.ph='guard2';opp.eT=0.2;opp.dfT=0.8;setTimeout0(()=>{opp.dfT=0;},0.25);}
-  else if(oppHitActive()&&opp.e>0.45&&P.hitB==null&&!(P.aBlock&&t<P.aBlock)){aParry(t,P.pz||'contact');}
-  else if(['ligne','prep','wait','trap','guard2','garde','rompreW'].includes(opp.ph)&&!opp.atk||opp.ph==='ligne'){E('beat','A');P.beatBy='A';P.beatT=t;evTxt(t,'Tu bats sa lame');if(opp.ph==='ligne'){opp.ph='guard2';opp.eT=0.2;opp.dfT=0.8;setTimeout0(()=>{opp.dfT=0;},0.25);}else{opp.dfT=0.6;setTimeout0(()=>{opp.dfT=0;},0.25);}}
+  else if(opp.ph==='ligne'||(['prep','wait','trap','guard2','garde','rompreW'].includes(opp.ph)&&!opp.atk)){aBeat(t,CI);}
+  else if(oppHitActive()&&opp.e>0.45&&P.hitB==null&&!(P.aBlock&&t<P.aBlock)){
+   // parade : ton fort (ou ton milieu) contre son faible, pas faible contre faible
+   if(CI&&CI.sA>0.7){kickOpp(CI.vp.lengthSq()>1e-6?CI.vp:CI.push,0.15,0.2);if(!P.weakParry){P.weakParry=1;evTxt(t,'Tu pares avec ton faible : sa lame passe');}}
+   else if(CI&&CI.sB<0.28){kickOpp(CI.push,0.1,0.2);if(!P.weakParry){P.weakParry=1;evTxt(t,'Tu tombes sur son fort : il force ta parade');}}
+   else{if(CI){const dirv=CI.pw>0.4?CI.vp.clone().normalize().multiplyScalar(0.7).add(CI.push.clone().normalize().multiplyScalar(0.3)):(lineVec(P.pz)||CI.push);kickOpp(dirv,cl(0.5+CI.pw/3.5,0.5,1));opp.kickT=NOW;}aParry(t,P.pz||'contact');}}
+  else if(CI){kickOpp(CI.vp.lengthSq()>1e-6?CI.vp:CI.push,cl(CI.pw/3,0.05,0.5),0.2);}
   else if(opp.ph==='parry'){const tg={head:sk.H,chest:sk.N.clone().add(V(0.05,-0.15,0.12)),flank:sk.N.clone().add(V(-0.22,-0.3,0.08))};let bz='chest',bd=9;const fp=p.tip.clone().addScaledVector(p.dir,0.25);for(const k in tg){const d=tg[k].distanceTo(fp);if(d<bd){bd=d;bz=k;}}if(NEED_B[bz]===opp.pl||bd>0.6)bParried(t);else if(!P.slideMsg){P.slideMsg=1;evTxt(t,'Ta lame glisse : sa parade ne couvre pas cette ligne');}}}
  // touche de B (ou parade virtuelle)
  if(arm.reached&&oppHitActive()&&P.hitB==null&&!(P.bFinT!=null&&t-P.bFinT<0.12)){const need=NEED_A[opp.aim];if(need&&needOK(opp.aim,P.pz)&&t-(P.pzT||t)>=0.05)aParry(t,P.pz);else{if(P.pz&&need&&!needOK(opp.aim,P.pz))P.parryWrong={had:P.pz,need:opp.aim};registerHit('B',t,opp.aim);}}
@@ -1316,7 +1364,16 @@ if(G.mode==='calib'){G.calT=(G.calT||0)+dt;if(G.calT>0.15){G.calT=0;renderMenu()
 function infoLines(){if(G.mode==='drill'&&D)return[{t:D.def.name,s:40,b:1},{t:'Niveau '+D.lvl+(D.fente?' · en fente':' · sur place'),s:32,c:'#b9bdc5'},{t:'B ou Y : pause',s:28,c:'#8f949d'}];if(G.match){const M=G.match;return[{t:'Match · niveau '+G.lvl,s:40,b:1},{t:'Toi '+M.a+' – '+M.b+' B   (en '+M.N+')',s:44}];}
 if(G.lesson&&G.lesson.arena){const L=G.lesson,A=L.ar;return[{t:'Arène · '+LESSONS[L.id].name,s:40,b:1},{t:arenaLabel(L),s:32,c:'#ffd27a'},{t:A.ok+' / '+A.n+' réussies'+(A.streak>1?' · série '+A.streak:''),s:34}];}
  if(G.lesson){const L=G.lesson,S=L.def.stages[L.stage];return[{t:L.def.name,s:40,b:1},{t:'Étape '+(L.stage+1)+' : '+S.name,s:30,c:'#b9bdc5'},{t:'Répétition '+Math.min(L.rep+1,S.reps)+' / '+S.reps,s:34}];}return[];}
-function aParry(t,line){E('parry','A',{line});if(P.aArm){P.aArm=false;E('end','A');}P.ripA=false;evTxt(t,'Tu pares'+(line&&line!=='contact'?' en '+line:''));opp.ph='parried';opp.until=t+0.5;opp.dfT=1;opp.eT=0.5;bEnd(t);hap(0.6,60);beep(2200,0.06,0.06);if(P.respT==null){P.respT=t;P.respKind='parry';}}
+// ---- physique du contact des lames : direction, force, endroit ----
+function kickOpp(vec,m,dur){const bd=LIVE?LIVE.arm.dir.clone():V(0,0.4,1).normalize();const v=vec.clone();v.sub(bd.clone().multiplyScalar(v.dot(bd)));if(v.lengthSq()<1e-6)v.set(-OX(),0.3,0);v.normalize();
+ opp.dfDir=bd.clone().addScaledVector(v,Math.tan(cl(m,0,1)*1.22)).normalize();opp.dfH=v.clone().multiplyScalar(0.02+0.16*m);opp.dfMax=m;opp.dfT=m;const id=(opp.kickId||0)+1;opp.kickId=id;if(dur)setTimeout0(()=>{if(opp.kickId===id&&opp.ph!=='parried')opp.dfT=0;},dur);}
+const LINEV={quinte:V(0,1,0.1),tierce:V(1,0.15,0),quarte:V(-1,0.15,0),prime:V(-0.45,-1,0),seconde:V(0.45,-1,0)};
+function lineVec(line){const v=LINEV[line];if(!v)return null;return V(v.x*G.side,v.y,v.z);}
+function aBeat(t,CI){const pw=CI?CI.pw:1.2,sA=CI?CI.sA:0.6,sB=CI?CI.sB:0.7,vec=CI?(CI.vp.lengthSq()>1e-6?CI.vp:CI.push):V(-OX(),0,0);
+ const vsLine=opp.ph==='ligne';const good=vsLine?(pw>=0.45&&sB>=0.3&&sA>=0.2):(pw>=0.8&&sB>=0.5&&sA>=0.33);const m=cl((pw-0.3)/2.2,0.08,1)*(0.45+0.55*sB);
+ if(good){E('beat','A');P.beatBy='A';P.beatT=t;evTxt(t,pw>1.9?'Tu chasses sa lame':vsLine&&pw<0.8?'Tu écartes sa lame : sa ligne est enlevée':'Tu bats sa lame');if(vsLine){opp.ph='guard2';opp.eT=0.2;}kickOpp(vec,Math.max(vsLine&&pw<0.8?0.3:0.45,m),0.18+0.3*m);}
+ else{kickOpp(vec,Math.min(0.18,m),0.2);evTxt(t,vsLine?(pw<0.45?'Tu effleures sa lame : sa ligne tient':sB<0.3?'Tu bats sur son fort : sa ligne tient':'Tu bats avec ta garde : sa ligne tient'):pw<0.8?'Battement trop léger : il garde sa lame':sB<0.5?'Tu bats près de sa garde : sa ligne tient':'Tu bats avec ton fort : pas assez de fouet');}}
+function aParry(t,line){if(!(opp.dfDir&&opp.kickId&&NOW-(opp.kickT||0)<0.05)){const lv=lineVec(line);if(lv)kickOpp(lv,0.85);else{opp.dfDir=null;opp.dfH=null;opp.dfMax=1;}}E('parry','A',{line});if(P.aArm){P.aArm=false;E('end','A');}P.ripA=false;evTxt(t,'Tu pares'+(line&&line!=='contact'?' en '+line:''));opp.ph='parried';opp.until=t+0.5;opp.dfT=opp.dfMax!=null?opp.dfMax:1;opp.eT=0.5;bEnd(t);hap(0.6,60);beep(2200,0.06,0.06);if(P.respT==null){P.respT=t;P.respKind='parry';}}
 function bParried(t){E('parry','B',{line:opp.pl});P.aBlock=t+0.3;evTxt(t,'B pare en '+opp.pl);hap(0.6,60);beep(2200,0.06,0.06);P.aArm=false;E('end','A');opp.ph='riposteWait';opp.ripAt=t+LP().ripDelay*rnd(0.8,1.4);
  if((opp.plan==='pareur'||opp.plan==='pareTot')&&G.lesson){const v=G.curV||'none';if(v==='none'){opp.ripAt=t+99;evTxt(t,'Il garde sa parade sans riposter');}else if(v==='late'){opp.ripAt=t+rnd(0.5,0.65);}else if(v==='fast'){opp.ripAt=t+0.1;}else if(v==='retreat'){opp.ripAt=t+99;setTimeout0(()=>{if(G.mode==='phrase'&&P&&!P.frozen){stepB(NOW,-0.5,0.28);evTxt(NOW,'Il pare puis rompt');}},0.12);}}}
 function updScore(){if(G.match){const M=G.match;drawPanel(SCORE,[{t:'Toi  '+M.a+'   –   '+M.b+'  B',s:120,b:1,center:1}],'rgba(22,24,29,0.9)');}else drawPanel(SCORE,[{t:G.lesson?G.lesson.def.name:'Sabre VR',s:90,b:1,center:1}],'rgba(22,24,29,0.9)');}
@@ -1350,7 +1407,7 @@ $('bar').onclick=async()=>{audioInit();try{session=await navigator.xr.requestSes
 try{R.xr.setFoveation&&R.xr.setFoveation(1);}catch(e){}await R.xr.setSession(session);session.addEventListener('selectstart',e=>onSelect(e.inputSource));
 begin();G.autoRecenter=NOW+0.6;session.addEventListener('end',()=>{session=null;G.started=false;applyAR(false);$('ov').style.display='flex';afterEnd();});}catch(e){applyAR(false);$('msg').textContent='Échec du lancement en réalité mixte : '+e.message;}};
 $('bdesk').onclick=()=>{audioInit();begin();$('desk').style.display='block';};
-window.__G={arenaLabel:(...a)=>arenaLabel(...a),demoScript:(...a)=>demoScript(...a),openPause:()=>openPause(),G,opp,FEET,get P2(){return P;},fromDL,playerTargets,get D(){return D;},DUM,TGTS,TGT_POS,DM,get P(){return P;},set P(v){P=v;},tick,begin,startReady,R,SC,CAM,WORLD,judge,onButton,runDemo,LESSONS,prioAt,LP,get LIVE(){return LIVE;},setRNG:f=>{RNG=f;}};
+window.__G={aBeat:(...a)=>aBeat(...a),kickOpp:(...a)=>kickOpp(...a),updateFeet:(...a)=>updateFeet(...a),poseMe:(...a)=>poseMe(...a),get RM(){return RM;},get RSC(){return RSC;},get RCAM(){return RCAM;},get FS(){return FS;},arenaLabel:(...a)=>arenaLabel(...a),demoScript:(...a)=>demoScript(...a),openPause:()=>openPause(),G,opp,FEET,get P2(){return P;},fromDL,playerTargets,get D(){return D;},DUM,TGTS,TGT_POS,DM,get P(){return P;},set P(v){P=v;},tick,begin,startReady,R,SC,CAM,WORLD,judge,onButton,runDemo,LESSONS,prioAt,LP,get LIVE(){return LIVE;},setRNG:f=>{RNG=f;}};
 </script>
 </body>
 </html>
